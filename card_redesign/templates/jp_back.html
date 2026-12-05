@@ -1,4 +1,5 @@
 <main class="cr cr-jp cr-back">
+  {{#JLPTLevel}}<span class="cr-lvl" data-l="{{JLPTLevel}}">JLPT {{JLPTLevel}}</span>{{/JLPTLevel}}
   {{MODE}}
   <header class="cr-head">
     <div class="cr-words"><span class="cr-hz" lang="ja">{{Word}}</span></div>
@@ -6,7 +7,6 @@
     <div class="cr-read cr-read-audio">
       <span class="cr-play">{{#AudioText}}{{AudioText}}{{/AudioText}}{{^AudioText}}{{#Reading}}{{tts ja_JP:Reading}}{{/Reading}}{{/AudioText}}</span>
       {{#WordType}}<span class="cr-tag">{{WordType}}</span>{{/WordType}}
-      {{#JLPTLevel}}<span class="cr-tag">{{JLPTLevel}}</span>{{/JLPTLevel}}
     </div>
     {{WRITING}}
   </header>
@@ -30,7 +30,7 @@
 
 
   <footer class="cr-foot">
-    <div class="cr-level">{{JLPTLevel}} · {{WordType}}{{#PartOfSpeech}} · {{PartOfSpeech}}{{/PartOfSpeech}}</div>
+    <div class="cr-level">{{WordType}}{{#PartOfSpeech}} · {{PartOfSpeech}}{{/PartOfSpeech}}</div>
     <div class="cr-src-line">Sources: {{Source}} · JMdict {{EntryID}}{{#AudioText}} · word audio Kanji alive (human recording){{/AudioText}}</div>
   </footer>
 </main>

@@ -7,8 +7,10 @@ import copy
 try:
     from .cn_templates import HERE, _read, carry_css, writing_notes_html
     from . import fieldnames
+    from . import hints as H
 except ImportError:
     import fieldnames
+    import hints as H
     from cn_templates import HERE, _read, carry_css, writing_notes_html  # noqa: F401
 
 NAMES = ["JP → EN", "EN → JP"]
@@ -39,7 +41,9 @@ def build_jp_templates(model: dict) -> dict:
     back = fieldnames.map_template(_read("jp_back.html"), fmap)
     new = copy.deepcopy(model)
     for i, t in enumerate(new["tmpls"]):
-        t["qfmt"] = fieldnames.map_template(_read(f"jp_front_{i + 1}.html"), fmap)
+        qfmt = fieldnames.map_template(_read(f"jp_front_{i + 1}.html"), fmap)
+        mask = fieldnames.map_template(H.JP_MASK_SNIPPET, fmap) if i == 1 else None    # card 2 = Meaning → Japanese
+        t["qfmt"] = H.set_mask(qfmt, mask)
         mode = f'<p class="cr-mode">{MODES[i]}</p>'
         t["afmt"] = back.replace("{{MODE}}", mode).replace("{{WRITING}}", writing_notes_html("jp")).replace("{{STROKES}}", strokes)
     new["css"] = _read("base.css") + "\n" + _read("jp.css") + "\n" + carry_css(model.get("css", ""), KEEP)

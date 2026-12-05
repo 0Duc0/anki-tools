@@ -34,12 +34,20 @@ BATCH = 500
 SAMPLE_CHARS = 3000
 
 
+def iter_flds(col, mid: int, batch: int = 2000):
+    """(id, flds) of every note of a note type, read in batches (one big query can exhaust memory)."""
+    ids = col.db.list("select id from notes where mid = ? order by id", mid)
+    for i in range(0, len(ids), batch):
+        chunk = ids[i:i + batch]
+        yield from col.db.all(f"select id, flds from notes where id in ({','.join(map(str, chunk))})")
+
+
 def cn_lexicon(col, model: dict) -> "Lexicon":
     """Simplified/traditional/pinyin dictionary from every note of the CC-CEDICT note type."""
     names = fieldnames.canonical_names(model, "cn")
     i_s, i_t, i_p = names.index("Simplified"), names.index("Traditional"), names.index("PinyinMarked")
     lx = Lexicon()
-    for (flds,) in col.db.all("select flds from notes where mid = ?", model["id"]):
+    for _nid, flds in iter_flds(col, model["id"]):
         v = flds.split("\x1f")
         lx.add(v[i_s], v[i_t], v[i_p])
     lx.meanings = cn.meaning_index(col, model)   # for the "Not:" line on Meaning → Chinese
@@ -171,7 +179,7 @@ def check_card_generation(col, model: dict, new_model: dict, per_pattern: int = 
     refs = sorted(set(_front_fields(model)) | set(_front_fields(new_model)))
     idx = [names.index(r) for r in refs]
     samples: dict[tuple, list[list[str]]] = {}
-    for (flds,) in col.db.all("select flds from notes where mid = ?", model["id"]):
+    for _nid, flds in iter_flds(col, model["id"]):
         vals = flds.split("\x1f")
         key = tuple(bool(vals[i].strip()) for i in idx)
         bucket = samples.setdefault(key, [])
@@ -218,7 +226,7 @@ def count_missing_cards(col, model: dict, details: dict) -> int:
                                 model["id"]):
         have.setdefault(nid, set()).add(ord_)
     missing = 0
-    for nid, flds in col.db.all("select id, flds from notes where mid = ?", model["id"]):
+    for nid, flds in iter_flds(col, model["id"]):
         vals = flds.split("\x1f")
         key = tuple(bool(vals[i].strip()) for i in idx)
         if expected.get(key, set()) - have.get(nid, set()):
@@ -245,22 +253,54 @@ def _prepare_templates(col, lang: str, model: dict) -> dict:
 
 
 def ensure_hint_mask(col) -> bool:
-    """Add the hide-the-answer script to an installed Chinese layout that doesn't have it yet (template only)."""
-    try:
-        model = find_model(col, "cn")
-    except ValueError:
-        return False
-    if not any('<main class="cr ' in t["qfmt"] for t in model["tmpls"]):
-        return False
-    snippet = fieldnames.map_template(H.MASK_SNIPPET, fieldnames.resolve(model, "cn"))
-    changed = False
-    for t in model["tmpls"]:
-        new = H.set_mask(t["qfmt"], snippet)
-        if new != t["qfmt"]:
-            t["qfmt"], changed = new, True
-    if changed:
-        col.models.update_dict(model)
-    return changed
+    """Add or refresh the hide-the-answer script in installed Chinese and Japanese layouts (template only)."""
+    changed_any = False
+    for lang, source in (("cn", H.MASK_SNIPPET), ("jp", H.JP_MASK_SNIPPET)):
+        try:
+            model = find_model(col, lang)
+        except ValueError:
+            continue
+        if not any('<main class="cr ' in t["qfmt"] for t in model["tmpls"]):
+            continue
+        snippet = fieldnames.map_template(source, fieldnames.resolve(model, lang))
+        changed = False
+        for i, t in enumerate(model["tmpls"]):
+            wanted = snippet if lang == "cn" or i == 1 else None    # Japanese: only Meaning → Japanese
+            new = H.set_mask(t["qfmt"], wanted)
+            if new != t["qfmt"]:
+                t["qfmt"], changed = new, True
+        if changed:
+            col.models.update_dict(model)
+            changed_any = True
+    return changed_any
+
+
+def ensure_layout(col, backup_dir: str) -> list[str]:
+    """Bring an installed Card Redesign layout up to this version: templates and CSS only, never notes.
+    Skipped for a language when Anki would create or drop cards with the new templates."""
+    done = []
+    for lang in ("cn", "jp", "vn"):
+        try:
+            model = find_model(col, lang)
+            if not any('<main class="cr ' in t["qfmt"] for t in model["tmpls"]):
+                continue
+            new = _prepare_templates(col, lang, model)
+            if ([(t["qfmt"], t["afmt"]) for t in new["tmpls"]] == [(t["qfmt"], t["afmt"]) for t in model["tmpls"]]
+                    and new["css"] == model["css"]):
+                continue
+            details: dict = {}
+            check_card_generation(col, model, new, details=details)
+            if details and count_missing_cards(col, model, details):
+                continue
+            os.makedirs(backup_dir, exist_ok=True)
+            with open(os.path.join(backup_dir, f"{lang}-templates-{time.strftime('%Y%m%d-%H%M%S')}.json"), "w",
+                      encoding="utf-8") as f:
+                json.dump(model, f, ensure_ascii=False, indent=1)
+            col.models.update_dict(new)
+            done.append(lang)
+        except Exception:
+            continue
+    return done
 
 
 def set_hints_open(col, lang: str, on: bool) -> bool:

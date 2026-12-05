@@ -28,12 +28,11 @@ def test_clue_that_is_the_pinyin_becomes_a_character_count():
     assert cn.safe_clue("3 characters", f("电饭锅", "電飯鍋", "diàn fàn guō")) == "3 characters"
 
 
-def test_not_line_masks_the_answer_inside_other_words():
+def test_not_line_leaves_out_words_containing_the_answer():
     idx = H.MeaningIndex()
     shuo = f("说", "說", "shuō", defs='<ol class="m-main"><li>to speak</li></ol>')
     shuohua = f("说话", "說話", "shuō huà")
     idx.add(cn.word_key(shuo), "to speak")
     idx.add(cn.word_key(shuohua), "to speak")
     prompt = cn.meaning_prompt({**shuo, "MeaningPromptHTML": '<div class="cr-v1 cr-prod"><div class="cr-prod-en">to speak</div></div>'}, idx)
-    hints = H.plain(H.HINTS_RE.search(prompt).group(1))
-    assert "Not: ～话 / ～話" in hints and "说" not in hints and "說" not in hints
+    assert "Not:" not in prompt and "话" not in prompt and "说" not in prompt and "說" not in prompt

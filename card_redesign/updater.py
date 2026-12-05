@@ -125,27 +125,41 @@ def plan(col, pack: dict, sample: int = 12) -> Plan:
     protected = PROTECTED | set(pack.get("protected_fields") or [])
     p = Plan(title=pack.get("title", ""), language=pack.get("language", ""), model_id=model["id"],
              model_name=model["name"], notes_in_pack=len(pack["updates"]))
-    rows = col.db.all("select id, guid, flds from notes where mid = ?", model["id"])
-    by_guid = {guid: (nid, flds) for nid, guid, flds in rows}
+    # notes are read in batches: a whole big note type in one query can exhaust memory
+    ids_guids = col.db.all("select id, guid from notes where mid = ?", model["id"])
+    by_guid = {guid: nid for nid, guid in ids_guids}
     key_fields = [fmap.get(k) for k in pack.get("key_fields") or []]
-    by_key: dict[tuple, tuple] = {}
-    if key_fields and all(k in names for k in key_fields):
+    by_key: dict[tuple, int] = {}
+    missing = [u for u in pack["updates"] if u.get("guid") not in by_guid and u.get("key")]
+    if missing and key_fields and all(k in names for k in key_fields):
         idx = [names.index(k) for k in key_fields]
-        for nid, guid, flds in rows:
-            vals = flds.split("\x1f")
-            by_key.setdefault(tuple(_plain(vals[i]) for i in idx), (nid, flds))
+        all_ids = [nid for nid, _g in ids_guids]
+        for i in range(0, len(all_ids), 2000):
+            chunk = all_ids[i:i + 2000]
+            for nid, flds in col.db.all(f"select id, flds from notes where id in ({','.join(map(str, chunk))})"):
+                vals = flds.split("\x1f")
+                by_key.setdefault(tuple(_plain(vals[i]) for i in idx), nid)
+    target = {}
+    for upd in pack["updates"]:
+        nid = by_guid.get(upd.get("guid"))
+        if nid is None and by_key and upd.get("key"):
+            nid = by_key.get(tuple(_plain(k) for k in upd["key"]))
+            if nid is not None:
+                p.matched_by_key += 1
+        target[id(upd)] = nid
+    wanted = sorted({n for n in target.values() if n is not None})
+    flds_of: dict[int, str] = {}
+    for i in range(0, len(wanted), 2000):
+        chunk = wanted[i:i + 2000]
+        flds_of.update(col.db.all(f"select id, flds from notes where id in ({','.join(map(str, chunk))})"))
     unknown = set()
     for upd in pack["updates"]:
-        hit = by_guid.get(upd.get("guid"))
-        if hit is None and by_key and upd.get("key"):
-            hit = by_key.get(tuple(_plain(k) for k in upd["key"]))
-            if hit is not None:
-                p.matched_by_key += 1
-        if hit is None:
+        nid = target[id(upd)]
+        if nid is None:
             p.not_found += 1
             continue
         p.matched += 1
-        nid, flds = hit
+        flds = flds_of[nid]
         vals = dict(zip(names, flds.split("\x1f")))
         for fname, (old_hash, new) in upd["fields"].items():
             real = fmap.get(fname)
@@ -166,7 +180,7 @@ def plan(col, pack: dict, sample: int = 12) -> Plan:
                                       "before": _plain(current)[:200], "after": _plain(new)[:200]})
             else:
                 p.kept_your_edit[real] = p.kept_your_edit.get(real, 0) + 1
-    all_guids = {guid for _nid, guid, _f in rows} | set(col.db.list("select guid from notes"))
+    all_guids = set(col.db.list("select guid from notes"))
     for entry in pack["new_notes"]:
         if entry.get("guid") in all_guids:
             p.new_already_there += 1

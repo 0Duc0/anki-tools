@@ -101,4 +101,4 @@ def test_old_hint_text_never_shows_the_answer(col):
     text = visible_text(f"<style>{css}</style>{card.question(reload=True)}")
     assert "高兴" not in text and "高興" not in text and "gāo xìng" not in text, text
     assert "很～ / 很～ (hěn ～)" in text and "2 characters · a common word" in text
-    assert "～地" in text and "开心" in text and "cheerful (English words stay)" in text
+    assert "～地" not in text and "Not: 开心" in text and "cheerful (English words stay)" in text

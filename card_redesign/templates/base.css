@@ -145,3 +145,36 @@
 .cr .cr-wn .cr-wn-print:lang(ja) { font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", sans-serif !important; }
 .cr-wn-l { font-size: .75em; color: var(--faint); }
 .cr-wn-note { font-size: .82em; color: var(--soft); margin: 6px 0 0; text-align: center; }
+
+/* --- 2026-12 review: level tag, related words, readings, grammar ------------------------------- */
+.cr { position: relative; }
+.cr-lvl { position: absolute; top: 0; right: 0; font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--faint);
+  border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; line-height: 1.5; }
+.cr-lvl[data-l="N0"], .cr-lvl[data-l="Reference"], .cr-lvl[data-l=""] { display: none; }
+.cr-rel, .cr-gram, .r-other { margin: 10px 0 0; text-align: left; }
+.cr-rel > summary, .cr-gram > summary, .r-other > summary { cursor: pointer; color: var(--faint); font-size: .8em; font-weight: 600; }
+.cr-rel .rel-g { margin: 6px 0 0; }
+.cr-rel .rel-h { font-size: 1.05em; font-weight: 600; margin: 4px 0 2px; }
+.cr-rel .rel-l { list-style: none; margin: 0; padding: 0; columns: 2 16em; column-gap: 18px; }
+.cr-rel .rel-l li { break-inside: avoid; font-size: .82em; line-height: 1.55; }
+.cr-rel .rel-w { font-weight: 600; }
+.cr-rel .rel-w2 { margin-left: 4px; color: var(--faint); }
+.cr-rel .rel-w2::before { content: "/ "; }
+.cr-rel .rel-r { margin: 0 6px; color: var(--faint); }
+.cr-rel .rel-m { color: var(--text, inherit); }
+.r-py .r-main { margin-left: 8px; font-size: .62em; font-weight: 600; color: var(--faint); border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; vertical-align: middle; }
+.r-other ul { margin: 4px 0 0 1.1em; padding: 0; font-size: .8em; color: var(--faint); }
+.ex-rd { display: inline-block; margin-right: 6px; font-size: .7em; font-weight: 600; color: var(--faint); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; vertical-align: middle; }
+.cr-prod-tell, .cr-vn-tell p { font-size: .9em; }
+.cr-vn-tell p { margin: 4px 0 0; }
+.cr-gram .g-sec { margin: 8px 0 0; }
+.cr-gram h4 { margin: 8px 0 2px; font-size: .86em; }
+.cr-gram .g-pat { font-family: inherit; font-weight: 600; padding: 2px 6px; border-left: 3px solid var(--line); margin: 2px 0; }
+.cr-gram p, .cr-gram li { font-size: .84em; line-height: 1.55; }
+.cr-gram ul { margin: 2px 0 2px 1.1em; padding: 0; }
+.cr-gram .g-ex { margin: 3px 0; }
+.cr-gram .g-ex .g-r, .cr-gram .g-ex .g-t { display: block; color: var(--faint); font-size: .92em; }
+.cr-gram .g-bad { text-decoration: line-through; text-decoration-color: #c0504d; }
+.cr-gram .g-cmp td, .cr-gram .g-cmp th { font-size: .82em; padding: 2px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.cr-gram .g-cmp { border-collapse: collapse; margin: 4px 0; }
+.cr-gram details.g-old { margin-top: 6px; }

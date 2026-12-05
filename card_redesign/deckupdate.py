@@ -150,11 +150,16 @@ def run(col, item: Available, undo_dir: str, progress=None) -> dict:
     """Layout (if needed) and content of one language. The caller makes Anki's backup first."""
     out = {"language": item.label}
     lang_key = LANGS[item.language][0]
-    if item.layout_needed:
-        rep = runner.apply(col, lang_key, undo_dir, progress=progress)
-        out["layout"] = {"notes_cleaned": rep.notes_changed, "templates_updated": rep.templates_updated}
     fresh = updater.plan(col, item.pack)
     if fresh.to_change or fresh.new_notes:
         result = updater.apply(col, item.pack, fresh, item.deck_id, undo_dir, progress=progress)
         out.update(changed_notes=result.changed_notes, added_notes=result.added_notes, undo_file=result.undo_file)
+    if item.layout_needed:
+        model = runner.find_model(col, lang_key)
+        if any('<main class="cr ' in t["qfmt"] for t in model["tmpls"]):
+            # notes are already in the new format: only the card templates change
+            out["layout"] = {"templates_updated": bool(runner.ensure_layout(col, undo_dir))}
+        else:
+            rep = runner.apply(col, lang_key, undo_dir, progress=progress)
+            out["layout"] = {"notes_cleaned": rep.notes_changed, "templates_updated": rep.templates_updated}
     return out

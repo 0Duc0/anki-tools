@@ -1,4 +1,5 @@
 <main class="cr cr-cn cr-front{{#ScriptDiff}} sd-{{ScriptDiff}}{{/ScriptDiff}}">
+  {{#HSK}}<span class="cr-lvl">HSK {{HSK}}</span>{{/HSK}}
   <p class="cr-mode">{{#ScriptDiff}}<span class="l-sd">Simplified</span><span class="l-form">Mainland form</span>{{/ScriptDiff}}{{^ScriptDiff}}Chinese{{/ScriptDiff}} → meaning</p>
   <div class="cr-words"><span class="cr-hz" lang="{{#ScriptDiff}}zh-Hans{{/ScriptDiff}}{{^ScriptDiff}}zh-Hant{{/ScriptDiff}}">{{Simplified}}</span></div>
   <p class="cr-instr">Recall a meaning.</p>

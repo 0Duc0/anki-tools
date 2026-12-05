@@ -1,5 +1,15 @@
 <main class="cr cr-vn cr-front">
+  {{#Tier}}<span class="cr-lvl" data-l="{{Tier}}">{{Tier}}</span>{{/Tier}}
   <p class="cr-mode">Meaning → Vietnamese</p>
   <div class="cr-prompt">{{English}}{{#PartOfSpeech}} <span class="cr-prod-pos">({{PartOfSpeech}})</span>{{/PartOfSpeech}}
   {{#RecognitionHintHTML}}<details class="cr-prod-hints"><summary>Hints</summary><div class="cr-prod-hint">{{RecognitionHintHTML}}</div></details>{{/RecognitionHintHTML}}</div>
 </main>
+<script type="text/plain" class="cr-ans-vn">{{text:Vietnamese}}</script>
+<script class="cr-vn-mask">(function(){var e=document.querySelector(".cr-ans-vn");if(!e)return;var w=(e.textContent||"").trim();if(!w)return;
+var S=w.toLowerCase().split(/\s+/).filter(Boolean).sort(function(a,b){return b.length-a.length});
+var E=function(s){return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")};
+var R=S.map(function(s){return new RegExp("(^|[^\\p{L}\\p{N}])"+E(s)+"(?=$|[^\\p{L}\\p{N}])","giu")});
+if(/^[a-z]{3,}$/i.test(w))R.push(new RegExp("(^|[^\\p{L}\\p{N}])"+E(w),"giu"));
+var p=document.querySelector(".cr-vn .cr-prompt");if(!p)return;
+var it=document.createTreeWalker(p,NodeFilter.SHOW_TEXT),x,L=[];while((x=it.nextNode()))if(!x.parentElement.closest(".cr-prod-hints"))L.push(x);
+L.forEach(function(n){var v=n.nodeValue.replace(/_/g," ");R.forEach(function(r){v=v.replace(r,"$1\uff5e")});v=v.replace(/\uff5e(\s+\uff5e)+/g,"\uff5e");if(v!==n.nodeValue.replace(/_/g," "))n.nodeValue=v})})()</script>

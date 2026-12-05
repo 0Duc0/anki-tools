@@ -1,11 +1,11 @@
 <main class="cr cr-vn cr-back">
+  {{#Tier}}<span class="cr-lvl" data-l="{{Tier}}">{{Tier}}</span>{{/Tier}}
   {{MODE}}
   <header class="cr-head">
     <div class="cr-words"><span class="cr-hz cr-vi" lang="vi">{{Vietnamese}}</span></div>
     <div class="cr-read">
       <span class="cr-play">{{#HumanAudioPrimaryHTML}}{{HumanAudioPrimaryHTML}}{{/HumanAudioPrimaryHTML}}{{^HumanAudioPrimaryHTML}}{{tts vi_VN:Vietnamese}}{{/HumanAudioPrimaryHTML}}</span>
       {{#PartOfSpeech}}<span class="cr-tag">{{PartOfSpeech}}</span>{{/PartOfSpeech}}
-      {{#Tier}}<span class="cr-tag">{{Tier}}</span>{{/Tier}}
     </div>
     {{#HumanAudioAlternativesHTML}}<div class="cr-alts">Other recordings: {{HumanAudioAlternativesHTML}}</div>{{/HumanAudioAlternativesHTML}}
   </header>

@@ -182,7 +182,7 @@ def meaning_index(col, model: dict) -> MeaningIndex:
     names = fieldnames.canonical_names(model, "jp")
     i_w, i_r, i_m = names.index("Word"), names.index("Reading"), names.index("MainMeaning")
     idx = MeaningIndex()
-    for (flds,) in col.db.all("select flds from notes where mid = ?", model["id"]):
+    for _nid, flds in _iter_flds(col, model["id"]):
         v = flds.split("\x1f")
         idx.add(v[i_w], v[i_r], v[i_m])
     return idx
@@ -196,6 +196,8 @@ def _short_pos(pos: str) -> str:
 def production_prompt(fields: dict[str, str], index=None) -> str | None:
     """The new ProductionPrompt, or None to leave the field as it is."""
     old = fields.get("ProductionPrompt", "")
+    if H.REVIEWED in old:
+        return None
     body = old[: old.index(_END)] if _END in old else old
     if "read-aloud" in body or not body.strip() or f'class="{MARK} {PP_MARK}"' in body:
         meaning = fields.get("MainMeaning", "")
@@ -215,7 +217,10 @@ def production_prompt(fields: dict[str, str], index=None) -> str | None:
     others = index.others(fields.get("Word", ""), fields.get("Reading", ""), fields.get("MainMeaning", "")) if index else []
     if base == body and not hints and not others and _END not in old:
         return None   # curated prompt with nothing to move, remove or add: left as it is
-    new = base + H.hints_block(hints, H.not_hint(others) if others else "") + _END
+    reading = _plain(fields.get("Reading", ""))
+    answer = [w for w in (_plain(fields.get("Word", "")), reading if re.fullmatch("[\u3040-\u30ff]{2,}", reading) else "") if w]
+    hints = [H.mask(h, answer) for h in hints]
+    new = base + H.hints_block(hints, H.not_hint(others, answer=answer)) + _END
     return None if new == old else new
 
 
@@ -321,3 +326,10 @@ def homographs_html(entries: list[dict[str, str]]) -> str:
                      f'<span class="h-g">{_html.escape(_plain(f.get("MainMeaning", "")))}</span>'
                      + (f' <span class="h-p">({_html.escape(pos.lower())})</span>' if pos else "") + "</li>")
     return f'<div class="{MARK} cr-homog"><ul>{"".join(items)}</ul></div>'
+
+
+def _iter_flds(col, mid: int, batch: int = 2000):
+    ids = col.db.list("select id from notes where mid = ? order by id", mid)
+    for i in range(0, len(ids), batch):
+        chunk = ids[i:i + batch]
+        yield from col.db.all(f"select id, flds from notes where id in ({','.join(map(str, chunk))})")

@@ -17,7 +17,9 @@ if mw is not None:
     def _ensure_hint_mask() -> None:
         """Hints never show the answer, also in notes made before that rule (card template only)."""
         try:
+            import os
             from . import runner
+            runner.ensure_layout(mw.col, os.path.join(os.path.dirname(__file__), "user_files"))
             runner.ensure_hint_mask(mw.col)
         except Exception:
             pass

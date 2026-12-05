@@ -12,6 +12,7 @@ from collections import defaultdict
 
 PP_MARK = "cr-prod"
 END = f"<!--{PP_MARK}-end-->"
+REVIEWED = "<!--cr-rv1-->"   # hints written by the 2026-12 full review: kept as they are
 _TAGS = re.compile(r"<[^>]+>")
 HINTS_RE = re.compile(rf'<details class="{PP_MARK}-hints">(.*?)</details>', re.S)
 HINT_ITEM_RE = re.compile(rf'<div class="{PP_MARK}-hint">(.*?)</div>', re.S)
@@ -45,7 +46,32 @@ class MeaningIndex:
         return out
 
 
-def not_hint(others: list[str], show=lambda k: k) -> str:
+# --- what points to the answer -----------------------------------------------------------------------------
+# A hint gives the word away when it contains it, or shares a Chinese character / kanji with it
+# ("Not: 现款 · 现钱" points straight at 现金). "～" marks a place where the word was already cut out.
+_HAN = re.compile("[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U0003ffff]")
+
+
+def _han(words) -> set[str]:
+    return set(_HAN.findall("".join(words)))
+
+
+def leaks(text: str, words) -> bool:
+    return "\uff5e" in text or any(w in text for w in words) or bool(_han([text]) & _han(words))
+
+
+def mask(text: str, words) -> str:
+    for w in sorted(words, key=len, reverse=True):
+        text = text.replace(w, "\uff5e")
+    chars = _han(words)
+    return re.sub("\uff5e+", "\uff5e", _HAN.sub(lambda m: "\uff5e" if m.group(0) in chars else m.group(0), text))
+
+
+def not_hint(others: list[str], show=lambda k: k, answer=()) -> str:
+    """The "Not:" line, without any word that points to `answer`; "" when none is left."""
+    others = [w for w in others if not leaks(show(w), answer)]
+    if not others:
+        return ""
     shown = " · ".join(_html.escape(show(w)) for w in others[:3])
     more = f" +{len(others) - 3} more" if len(others) > 3 else ""
     return f'<div class="{PP_MARK}-hint {PP_MARK}-not">Not: {shown}{more}</div>'
@@ -89,34 +115,54 @@ def is_open(model: dict) -> bool:
 
 
 # --- keep the answer out of the hints, at display time --------------------------------------------------------
-# Notes made before the hints were cleaned still name the word ("e.g. 師座 (shī zuò)"). This small script on the
-# Meaning → word card hides the word (both scripts) and its pinyin inside the Hints, whatever the note holds.
+# Notes made before the hints were cleaned still point to the word ("e.g. 師座", "Not: 现款" for 现金). This small
+# script on the Meaning → word card applies the same rule as above, whatever the note holds.
 # Canonical field names; the template builder maps them to the user's names.
 MASK_START, MASK_END = "<!--cr-mask-->", "<!--/cr-mask-->"
-MASK_SNIPPET = (MASK_START +
-    '<script type="text/plain" class="cr-ans">{{text:Simplified}}</script>'
-    '<script type="text/plain" class="cr-ans">{{text:Traditional}}</script>'
-    '<script type="text/plain" class="cr-ans">{{text:PinyinMarked}}</script>'
-    '<script>(function(){var p=Array.from(document.querySelectorAll(".cr-ans")).map(function(e){return e.textContent});'
-    'if(p.length<3)return;'
-    'var W=[p[0],p[1]].map(function(s){return (s||"").trim()}).filter(Boolean).sort(function(x,y){return y.length-x.length});'
-    'var R=(p[2]||"").split("\\u00b7").map(function(r){return r.trim().split(/\\s+/).filter(Boolean)}).filter(function(r){return r.length});'
-    'var T=/[\\u0101\\u00e1\\u01ce\\u00e0\\u0113\\u00e9\\u011b\\u00e8\\u012b\\u00ed\\u01d0\\u00ec\\u014d\\u00f3\\u01d2\\u00f2\\u016b\\u00fa\\u01d4\\u00f9\\u01d6\\u01d8\\u01da\\u01dc]/i;'
-    'var E=function(s){return s.replace(/[.*+?^${}()|[\\]\\\\]/g,"\\\\$&")};'
-    'var P=R.map(function(r){return new RegExp("(^|[^\\\\p{L}\'])"+r.map(E).join("\\\\s+")+"(?![\\\\p{L}\'])","giu")});'
-    'var F=function(s){return s.replace(/[\\s\'\\u00b7.\\u2026-]/g,"").toLowerCase()};'
-    'var RS=R.map(function(r){return F(r.join(""))});'
-    'var n=Array.from((p[0]||p[1]||"").trim()).length;var C=n?n+" character"+(n==1?"":"s"):"";'
-    'function hide(t){W.forEach(function(w){t=t.split(w).join("\\uff5e")});'
-    'return t.replace(/\\(([^()]*)\\)/g,function(m,i){return T.test(i)?"("+P.reduce(function(s,re){return s.replace(re,"$1\\uff5e")},i)+")":m})}'
-    'document.querySelectorAll(".cr-prod-hint").forEach(function(el){'
-    'var txt=el.textContent.trim();'
-    'if(!el.classList.contains("cr-prod-not")&&txt.indexOf("Also:")!==0){'
-    'var out=[];txt.split(" \\u00b7 ").forEach(function(part){var f=F(part.replace(/^starts with\\s*/i,""));'
-    'if(W.some(function(w){return part.indexOf(w)>=0})||(f&&RS.indexOf(f)>=0))part=C;'
-    'if(part&&out.indexOf(part)<0)out.push(part)});var nt=out.join(" \\u00b7 ");if(nt!==txt)el.textContent=nt;return}'
-    'var it=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),x;while((x=it.nextNode())){var v=hide(x.nodeValue);if(v!==x.nodeValue)x.nodeValue=v}'
-    '})})()</script>' + MASK_END)
+
+
+def _mask_snippet(fields: tuple[str, str, str], japanese: bool) -> str:
+    """fields = (word, second script or the word again, reading)."""
+    return (MASK_START
+        + "".join('<script type="text/plain" class="cr-ans">{{text:%s}}</script>' % f for f in fields)
+        + '<script>(function(){var J=' + ("true" if japanese else "false") + ';'
+        + r"""var p=Array.from(document.querySelectorAll(".cr-ans")).map(function(e){return (e.textContent||"").trim()});
+if(p.length<3)return;
+var W=[p[0],p[1]].filter(Boolean);
+if(J&&/^[぀-ヿ]{2,}$/.test(p[2]))W.push(p[2]);
+W.sort(function(x,y){return y.length-x.length});
+var HAN=/[㐀-䶿一-鿿豈-﫿\u{20000}-\u{3ffff}]/gu;
+var own=new Set();W.forEach(function(w){(w.match(HAN)||[]).forEach(function(c){own.add(c)})});
+var leaks=function(s){return s.indexOf("～")>=0||W.some(function(w){return s.indexOf(w)>=0})||(s.match(HAN)||[]).some(function(c){return own.has(c)})};
+var R=p[2].split("·").map(function(r){return r.trim().split(/\s+/).filter(Boolean)}).filter(function(r){return r.length});
+var T=/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/i;
+var E=function(s){return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")};
+var P=R.map(function(r){return new RegExp("(^|[^\\p{L}'])"+r.map(E).join("\\s+")+"(?![\\p{L}'])","giu")});
+var F=function(s){return s.replace(/[\s'·.…-]/g,"").toLowerCase()};
+var RS=R.map(function(r){return F(r.join(""))});
+var n=Array.from(p[0]||p[1]).length;var C=n?n+" character"+(n==1?"":"s"):"";
+function hide(t){W.forEach(function(w){t=t.split(w).join("～")});
+t=t.replace(HAN,function(c){return own.has(c)?"～":c}).replace(/～+/g,"～");
+return t.replace(/\(([^()]*)\)/g,function(m,i){return T.test(i)?"("+P.reduce(function(s,re){return s.replace(re,"$1～")},i)+")":m})}
+document.querySelectorAll(".cr-prod-hint").forEach(function(el){
+var txt=el.textContent.trim();
+if(el.classList.contains("cr-prod-not")){
+var m=txt.match(/^Not:\s*(.*?)(\s\+\d+ more)?$/);if(!m)return;
+var all=m[1].split(" · "),keep=all.filter(function(s){return !leaks(s)});
+if(!keep.length)el.remove();else if(keep.length<all.length)el.textContent="Not: "+keep.join(" · ")+(m[2]||"");return}
+if(!J&&txt.indexOf("Also:")!==0){
+var out=[];txt.split(" · ").forEach(function(part){var f=F(part.replace(/^starts with\s*/i,""));
+if(leaks(part)||(f&&RS.indexOf(f)>=0))part=C;
+if(part&&out.indexOf(part)<0)out.push(part)});var nt=out.join(" · ");if(nt!==txt)el.textContent=nt;return}
+var it=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),x;while((x=it.nextNode())){var v=hide(x.nodeValue);if(v!==x.nodeValue)x.nodeValue=v}
+});
+document.querySelectorAll(".cr-prod-hints").forEach(function(d){if(!d.querySelector(".cr-prod-hint"))d.remove()})
+})()</script>""".replace("\n", "")
+        + MASK_END)
+
+
+MASK_SNIPPET = _mask_snippet(("Simplified", "Traditional", "PinyinMarked"), japanese=False)
+JP_MASK_SNIPPET = _mask_snippet(("Word", "Word", "Reading"), japanese=True)
 _MASK_PART = re.compile(re.escape(MASK_START) + r".*?" + re.escape(MASK_END), re.S)
 
 

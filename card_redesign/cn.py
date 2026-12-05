@@ -397,9 +397,8 @@ def _answer_words(fields: dict[str, str]) -> list[str]:
 
 
 def hide_answer(text: str, fields: dict[str, str]) -> str:
-    """Replace the answer word (both scripts) and, inside pinyin brackets, its pinyin with "～"."""
-    for w in _answer_words(fields):
-        text = text.replace(w, "～")
+    """Replace the answer word, each of its characters and, inside pinyin brackets, its pinyin with "～"."""
+    text = H.mask(text, _answer_words(fields))
     readings = [r for r in _readings(fields) if r]
     if not readings:
         return text
@@ -431,7 +430,7 @@ def safe_clue(clue: str, fields: dict[str, str]) -> str:
     parts = []
     for part in (p.strip() for p in clue.split(" · ")):
         flat = _flat(re.sub(r"^starts with\s*", "", part, flags=re.I))
-        if any(w in part for w in words) or (flat and flat in readings):
+        if H.leaks(part, words) or (flat and flat in readings):
             part = count
         if part and part not in parts:
             parts.append(part)
@@ -441,6 +440,8 @@ def safe_clue(clue: str, fields: dict[str, str]) -> str:
 def meaning_prompt(fields: dict[str, str], index=None) -> str | None:
     """The new MeaningPromptHTML, or None to leave it. Never shows the Chinese word or its pinyin."""
     old = fields.get("MeaningPromptHTML", "")
+    if H.REVIEWED in old:
+        return None
     body = _prompt_body(old)
     text = prompt_text(fields)
     if not text:
@@ -455,15 +456,14 @@ def meaning_prompt(fields: dict[str, str], index=None) -> str | None:
     if clue:
         items.append(_esc(clue))
     others = index.others(word_key(fields), text) if index is not None else []
-    show = lambda key: hide_answer(_show(key), fields)  # noqa: E731  other words that contain this one show "～"
-    new = body + H.hints_block(items, H.not_hint(others, show) if others else "") + H.END
+    new = body + H.hints_block(items, H.not_hint(others, _show, _answer_words(fields))) + H.END
     return None if new == old else new
 
 
 def meaning_index(col, model: dict):
     names = fieldnames.canonical_names(model, "cn")
     idx = H.MeaningIndex()
-    for (flds,) in col.db.all("select flds from notes where mid = ?", model["id"]):
+    for _nid, flds in _iter_flds(col, model["id"]):
         f = dict(zip(names, flds.split("\x1f")))
         idx.add(word_key(f), prompt_text(f))
     return idx
@@ -560,3 +560,10 @@ def _loses_something(old_ex: str, old_tr: str, out: "CleanedExamples", res: Note
 def _merged_tokens(old_ex: str, out: "CleanedExamples") -> set[str]:
     # TTS copies of merged duplicate sentences are allowed to disappear (their sentence is still there)
     return {t for t in AUDIO_RE.findall(old_ex) if t.startswith("[anki:tts")} if out.audio_dropped else set()
+
+
+def _iter_flds(col, mid: int, batch: int = 2000):
+    ids = col.db.list("select id from notes where mid = ? order by id", mid)
+    for i in range(0, len(ids), batch):
+        chunk = ids[i:i + batch]
+        yield from col.db.all(f"select id, flds from notes where id in ({','.join(map(str, chunk))})")

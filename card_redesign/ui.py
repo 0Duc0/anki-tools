@@ -280,7 +280,7 @@ class UpdatePanel(QGroupBox):
         row = QHBoxLayout()
         self.file_label = QLabel("No file chosen")
         self.file_label.setWordWrap(True)
-        pick = QPushButton("Choose file…")
+        pick = QPushButton("Choose file(s)…")
         pick.clicked.connect(self.choose)
         row.addWidget(self.file_label, 1)
         row.addWidget(pick)
@@ -305,29 +305,63 @@ class UpdatePanel(QGroupBox):
         lay.addLayout(buttons)
 
     def choose(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(self, "Choose a deck update", os.path.expanduser("~"),
-                                              "Deck update (*.json.gz *.json)")
-        if not path:
+        paths, _ = QFileDialog.getOpenFileNames(self, "Choose deck update file(s)", os.path.expanduser("~"),
+                                                "Deck update (*.json.gz *.json)")
+        if not paths:
             return
+        titles, notes, new = [], 0, 0
         try:
-            self.pack = updater.load_pack(path)
+            for path in sorted(paths):          # one at a time: big updates come in several parts
+                pack = updater.load_pack(path)
+                st = pack.get("stats", {})
+                titles.append(pack.get("title", os.path.basename(path)))
+                notes += len(pack.get("updates", []))
+                new += len(pack.get("new_notes", []))
+                self.pack = pack if len(paths) == 1 else None
+                del pack
         except updater.PackError as e:
             showWarning(str(e), parent=self)
             return
-        st = self.pack.get("stats", {})
-        self.file_label.setText(f"<b>{self.pack.get('title', os.path.basename(path))}</b><br>"
-                                f"{st.get('updated_notes', 0):,} notes to improve · {st.get('new_notes', 0):,} new words"
-                                f" · made {self.pack.get('created', '?')}")
+        self.paths = sorted(paths)
+        name = titles[0] if len(titles) == 1 else f"{len(titles)} files: " + ", ".join(dict.fromkeys(t.split(" – ")[0] for t in titles))
+        self.file_label.setText(f"<b>{name}</b><br>{notes:,} notes to improve · {new:,} new words")
         self.plan = None
         self.apply_btn.setEnabled(False)
         self.check_btn.setEnabled(True)
         self.status.setText("Press <b>Check</b>: it compares the update with your notes and changes nothing.")
 
+    def _plan_all(self, col):
+        """Plan every chosen file, one at a time (keeps memory low); returns the merged summary."""
+        import gc
+        total = None
+        for path in self.paths:
+            pack = updater.load_pack(path)
+            p = updater.plan(col, pack)
+            if total is None:
+                total = p
+                total.to_change = dict.fromkeys(p.to_change)     # counts only, not the new texts
+                total.deck_id = updater.default_deck(col, pack, p.model_id)
+            else:
+                total.notes_in_pack += p.notes_in_pack
+                total.matched += p.matched
+                total.matched_by_key += p.matched_by_key
+                total.not_found += p.not_found
+                total.already_done += p.already_done
+                total.to_change.update(dict.fromkeys(p.to_change))
+                total.new_notes += [{'guid': e.get('guid')} for e in p.new_notes]
+                for d, src in ((total.fields_to_change, p.fields_to_change), (total.kept_your_edit, p.kept_your_edit)):
+                    for k, v in src.items():
+                        d[k] = d.get(k, 0) + v
+            total.hashes = {}
+            del pack, p
+            gc.collect()
+        return total
+
     def _fill_decks(self, model_id: int) -> None:
-        self.deck.set_deck(updater.default_deck(mw.col, self.pack, model_id))
+        if getattr(self, "plan", None) is not None and getattr(self.plan, "deck_id", None):
+            self.deck.set_deck(self.plan.deck_id)
 
     def check(self) -> None:
-        pack = self.pack
 
         def done(p):
             self.plan = p
@@ -354,13 +388,13 @@ class UpdatePanel(QGroupBox):
         def failed(err):
             showWarning(f"The check stopped:\n\n{err}", parent=self)
 
-        QueryOp(parent=self, op=lambda col: updater.plan(col, pack), success=done).failure(failed) \
+        QueryOp(parent=self, op=self._plan_all, success=done).failure(failed) \
             .with_progress("Comparing the update with your notes…").run_in_background()
 
     def apply(self) -> None:
-        if not self.plan or not self.pack:
+        if not self.plan or not getattr(self, "paths", None):
             return
-        p, pack, deck_id = self.plan, self.pack, self.deck.currentData()
+        p, paths, deck_id = self.plan, list(self.paths), self.deck.currentData()
         if not askUser(f"Apply \u201c{p.title}\u201d?\n\nAnki makes a full backup first. {len(p.to_change):,} notes are "
                        f"improved and {len(p.new_notes):,} new words go to \u201c{self.deck.name()}\u201d.\n\n"
                        "Review history, due dates and your own notes stay as they are. You can undo the update "
@@ -368,9 +402,27 @@ class UpdatePanel(QGroupBox):
             return
 
         def op(col):
+            import gc
             mw.create_backup_now()       # raises on failure: nothing is written without a backup
-            fresh = updater.plan(col, pack)
-            return updater.apply(col, pack, fresh, deck_id, USER_DIR, progress=_progress("Updating notes"))
+            total = None
+            for i, path in enumerate(paths, 1):
+                pack = updater.load_pack(path)
+                fresh = updater.plan(col, pack)
+                d = deck_id if len(paths) == 1 else updater.default_deck(col, pack, fresh.model_id)
+                r = updater.apply(col, pack, fresh, d, USER_DIR,
+                                  progress=_progress(f"Updating notes (part {i} of {len(paths)})"))
+                if total is None:
+                    total = r
+                else:
+                    total.changed_notes += r.changed_notes
+                    total.changed_fields += r.changed_fields
+                    total.added_notes += r.added_notes
+                    total.added_cards += r.added_cards
+                    total.seconds += r.seconds
+                    total.undo_file = r.undo_file
+                del pack, fresh
+                gc.collect()
+            return total
 
         def done(r):
             mw.reset()

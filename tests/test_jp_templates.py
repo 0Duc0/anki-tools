@@ -60,7 +60,7 @@ def test_production_front_and_back(col):
     c = _cards(col, nids["taberu"])[1]
     assert "Meaning → Japanese" in c.question() and "to eat" in c.question()
     from conftest import visible_text
-    assert visible_text(c.answer()).splitlines()[0].strip() == "Meaning → Japanese"
+    assert [l for l in visible_text(c.answer()).splitlines() if l.strip()][1].strip() == "Meaning → Japanese" and visible_text(c.answer()).splitlines()[0].strip() == "JLPT N5"
 
 
 def test_wrong_model_raises():
@@ -103,7 +103,7 @@ def test_no_read_aloud_production_card(col2):
     front, back = visible_text(c.question()), visible_text(c.answer())
     assert "Meaning → Japanese" in front and "Read this aloud" not in front
     assert "Read aloud" not in back
-    assert visible_text(_cards(col, nids["taberu"])[1].answer()).splitlines()[0].strip() == "Meaning → Japanese"
+    assert "Meaning → Japanese" in visible_text(_cards(col, nids["taberu"])[1].answer())
 
 
 def test_jp_layout_open_forms_dictionary_fold_footer_last(col):
@@ -116,4 +116,4 @@ def test_jp_layout_open_forms_dictionary_fold_footer_last(col):
     assert ans.index('class="cr-meanings"') < ans.index('class="cr-forms"') < ans.index('class="cr-foot"')
     assert ans.index('class="cr-meanings"') < ans.index('class="cr-dict"') < ans.index('class="cr-foot"')
     lines = [l for l in visible_text(ans).splitlines() if l.strip()]
-    assert lines[-1].startswith("Sources") and any(l.startswith("N5") for l in lines[-3:])
+    assert lines[-1].startswith("Sources") and lines[0].strip() == "JLPT N5"   # level tag in the corner (2026-12)
