@@ -69,7 +69,6 @@
 .ex { padding: 6px 0 7px; }
 .ex + .ex { border-top: 1px dashed var(--line); }
 .ex-k { color: var(--accent); font-size: .72em; font-weight: 600; }
-.cr-ex[data-multi="0"] .ex-k { display: none; }
 .ex-row { display: flex; align-items: center; gap: 8px; }
 .ex-main { flex: 1 1 auto; font-size: 1.12em; line-height: 1.4; }
 .ex-s .hl, .ex-simp .hl { color: var(--accent); font-weight: 650; }
@@ -178,3 +177,17 @@
 .cr-gram .g-cmp td, .cr-gram .g-cmp th { font-size: .82em; padding: 2px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 .cr-gram .g-cmp { border-collapse: collapse; margin: 4px 0; }
 .cr-gram details.g-old { margin-top: 6px; }
+
+/* --- 2.7.0: meaning label above every example; "alone / only in words" tag ---------------------- */
+.cr-defs[data-alone]::before { position: absolute; top: 26px; right: 0; font-size: 10.5px; font-weight: 600; letter-spacing: .02em;
+  color: var(--faint); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; line-height: 1.5; }
+.cr-defs[data-alone="only"]::before { content: "only in words"; }
+.cr-defs[data-alone="some"]::before { content: "alone in some meanings"; }
+.cr-defs[data-alone="word"]::before { content: "also a word"; }
+.cr-defs[data-alone="rare"]::before { content: "rarely alone"; }
+.rel-b { margin-left: 8px; font-size: .62em; font-weight: 600; color: var(--faint); border: 1px solid var(--line); border-radius: 999px;
+  padding: 0 6px; vertical-align: middle; white-space: nowrap; }
+.rel-b[data-a="only"]::after { content: "only in words"; }
+.rel-b[data-a="some"]::after { content: "alone in some meanings"; }
+.rel-b[data-a="word"]::after { content: "also a word"; }
+.rel-b[data-a="rare"]::after { content: "rarely alone"; }

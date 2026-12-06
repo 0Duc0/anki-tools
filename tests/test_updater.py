@@ -105,3 +105,33 @@ def test_rejects_other_files(tmp_path):
     p.write_text('{"format": "something else"}')
     with pytest.raises(updater.PackError):
         updater.load_pack(str(p))
+
+
+def test_reset_pack_overwrites_edits_and_notes_and_undo_restores(col, tmp_path):
+    n = note(col, "vốn")
+    n["Gloss"] = "my own gloss"
+    n["PersonalNotes"] = "my note"
+    col.update_notes([n])
+    path = make_pack(tmp_path, [
+        upd("g-vốn", ["vốn", "id-vốn"], Gloss=("originally", "capital; originally"), PersonalNotes=("", "")),
+        upd("g-có", ["có", "id-có"], Gloss=("to have", "to have; to exist")),
+    ])
+    pack = updater.load_pack(path)
+    pack["reset"] = True
+    # safe mode (explicit) still keeps edits and notes
+    safe = updater.plan(col, pack, mode="safe")
+    assert safe.kept_your_edit == {"Gloss": 1} and "PersonalNotes" not in safe.fields_to_change
+    # the pack's own reset flag: everything goes back, the overwritten values are counted
+    p = updater.plan(col, pack)
+    assert p.mode == "reset" and p.overwrote_your_edit == {"Gloss": 1, "PersonalNotes": 1}
+    r = updater.apply(col, pack, p, 1, str(tmp_path / "undo"))
+    assert note(col, "vốn")["Gloss"] == "capital; originally" and note(col, "vốn")["PersonalNotes"] == ""
+    assert note(col, "có")["Gloss"] == "to have; to exist"
+    # learning progress untouched: still the same cards
+    assert col.card_count() == 3
+    # undo puts the user's own text back
+    updater.restore(col, r.undo_file)
+    assert note(col, "vốn")["Gloss"] == "my own gloss" and note(col, "vốn")["PersonalNotes"] == "my note"
+    # reset_keep_notes: notes stay, edits are replaced
+    p2 = updater.plan(col, pack, mode="reset_keep_notes")
+    assert "PersonalNotes" not in p2.fields_to_change and p2.fields_to_change["Gloss"] == 2

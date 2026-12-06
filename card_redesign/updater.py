@@ -102,6 +102,8 @@ class Plan:
     to_change: dict = field(default_factory=dict)        # nid -> {field: new}
     fields_to_change: dict = field(default_factory=dict)  # field -> count
     kept_your_edit: dict = field(default_factory=dict)    # field -> count (value differs from the pack's "before")
+    overwrote_your_edit: dict = field(default_factory=dict)  # reset mode: field -> count of your own edits replaced
+    mode: str = "safe"
     already_done: int = 0
     unknown_fields: list = field(default_factory=list)
     new_notes: list = field(default_factory=list)         # pack entries still to add
@@ -118,13 +120,27 @@ class Plan:
         return d
 
 
-def plan(col, pack: dict, sample: int = 12) -> Plan:
+MODES = ("safe", "reset", "reset_keep_notes")
+
+
+def plan(col, pack: dict, sample: int = 12, mode: str | None = None) -> Plan:
+    """mode: "safe" (default): fields you edited stay as they are, personal fields are never written.
+    "reset": every field named in the pack is set to the pack's value, also where you edited it and also the
+    personal fields (the old values go into the undo file). "reset_keep_notes": like reset, personal fields stay.
+    A pack with "reset": true asks for "reset" when no mode is given. Review history is never touched."""
+    if mode is None:
+        mode = "reset" if pack.get("reset") else "safe"
+    if mode not in MODES:
+        raise PackError(f"Unknown update mode {mode}.")
+    reset = mode != "safe"
     model = find_model(col, pack["notetype_prefixes"])
     fmap = _field_map(model)
     names = [f["name"] for f in model["flds"]]
     protected = PROTECTED | set(pack.get("protected_fields") or [])
+    if mode == "reset":
+        protected = set(pack.get("protected_fields") or []) - (PROTECTED if pack.get("reset") else set())
     p = Plan(title=pack.get("title", ""), language=pack.get("language", ""), model_id=model["id"],
-             model_name=model["name"], notes_in_pack=len(pack["updates"]))
+             model_name=model["name"], notes_in_pack=len(pack["updates"]), mode=mode)
     # notes are read in batches: a whole big note type in one query can exhaust memory
     ids_guids = col.db.all("select id, guid from notes where mid = ?", model["id"])
     by_guid = {guid: nid for nid, guid in ids_guids}
@@ -171,9 +187,12 @@ def plan(col, pack: dict, sample: int = 12) -> Plan:
             current = vals[real]
             if current == new:
                 p.already_done += 1
-            elif sha1(current) == old_hash:
+            elif reset or sha1(current) == old_hash:
+                if reset and sha1(current) != old_hash:
+                    p.overwrote_your_edit[real] = p.overwrote_your_edit.get(real, 0) + 1
                 p.to_change.setdefault(nid, {})[real] = new
-                p.hashes.setdefault(nid, {})[real] = (old_hash, sha1(new), upd.get("guid"))
+                # in reset mode the fingerprint is that of the value now in the note (apply re-checks it, undo needs it)
+                p.hashes.setdefault(nid, {})[real] = (sha1(current) if reset else old_hash, sha1(new), upd.get("guid"))
                 p.fields_to_change[real] = p.fields_to_change.get(real, 0) + 1
                 if len(p.samples) < sample:
                     p.samples.append({"note": _plain(flds.split("\x1f")[0])[:40], "field": real,
