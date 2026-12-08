@@ -19,6 +19,7 @@
   {{#OrthographyHTML}}<section class="cr-spell"><h2 class="cr-h">Other spellings</h2>{{OrthographyHTML}}</section>{{/OrthographyHTML}}
 
   {{#ExampleSentence}}<section class="cr-examples">{{ExampleSentence}}</section>{{/ExampleSentence}}
+  {{^ExampleSentence}}<p class="cr-noex">No example yet</p>{{/ExampleSentence}}
 
   {{#Notizen}}<section class="cr-notes"><h2 class="cr-h">Notizen</h2>{{Notizen}}</section>{{/Notizen}}
   {{#UserMnemonic}}<section class="cr-notes"><h2 class="cr-h">Mnemonic</h2>{{UserMnemonic}}</section>{{/UserMnemonic}}
@@ -52,7 +53,11 @@
           cur = { f: sp ? sp.textContent.trim() : "", lis: [] };
           forms.push(cur);
         } else if (cur && el.tagName === "SECTION") {
-          el.querySelectorAll("li").forEach(function (li) { cur.lis.push(li.textContent.trim()); });
+          el.querySelectorAll("li").forEach(function (li) {
+            var t = li.cloneNode(true);
+            t.querySelectorAll(".cr-reg").forEach(function (x) { x.remove(); });
+            cur.lis.push(t.textContent.trim());
+          });
         }
       });
       var VAR = /^((old|archaic|ancient|Japanese|erroneous) )*variant of |^see /i;

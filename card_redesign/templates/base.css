@@ -183,16 +183,72 @@
 .cr-rel .rel-w + .rel-m { margin-left: 8px; }
 .cr-gram details.g-old { margin-top: 6px; }
 
-/* --- 2.7.0: meaning label above every example; "alone / only in words" tag ---------------------- */
-.cr-defs[data-alone]::before { position: absolute; top: 26px; right: 0; font-size: 10.5px; font-weight: 600; letter-spacing: .02em;
-  color: var(--faint); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; line-height: 1.5; }
-.cr-defs[data-alone="only"]::before { content: "only in words"; }
-.cr-defs[data-alone="some"]::before { content: "alone in some meanings"; }
-.cr-defs[data-alone="word"]::before { content: "also a word"; }
-.cr-defs[data-alone="rare"]::before { content: "rarely alone"; }
-.rel-b { margin-left: 8px; font-size: .62em; font-weight: 600; color: var(--faint); border: 1px solid var(--line); border-radius: 999px;
-  padding: 0 6px; vertical-align: middle; white-space: nowrap; }
-.rel-b[data-a="only"]::after { content: "only in words"; }
-.rel-b[data-a="some"]::after { content: "alone in some meanings"; }
-.rel-b[data-a="word"]::after { content: "also a word"; }
-.rel-b[data-a="rare"]::after { content: "rarely alone"; }
+/* --- 2.8.0: "can it stand alone?" tag = warnings only, same pill as the level tag ------------------
+   word / rare -> no badge (the normal case; JP rarity is already in the JLPT level)
+   only -> "only in compounds"   some -> "alone: some meanings"                                       */
+.cr-defs[data-alone="only"]::before, .cr-defs[data-alone="some"]::before { position: absolute; top: 26px; right: 0;
+  font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--faint); border: 1px solid var(--line);
+  border-radius: 999px; padding: 1px 8px; line-height: 1.5; white-space: nowrap; }
+.cr-defs[data-alone="only"]::before { content: "only in compounds"; }
+.cr-defs[data-alone="some"]::before { content: "alone: some meanings"; }
+.rel-b { display: none; }
+.rel-b[data-a="only"], .rel-b[data-a="some"] { display: inline; margin-left: 8px; font-size: .62em; font-weight: 600; color: var(--faint);
+  border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; vertical-align: middle; white-space: nowrap; }
+.rel-b[data-a="only"]::after { content: "only in compounds"; }
+.rel-b[data-a="some"]::after { content: "alone: some meanings"; }
+
+/* --- 2.9.0: word list, one shape for every entry (replaces the 2.8.1 side column) ------------------
+   per word:  simplified  traditional (small)  reading
+              meaning
+   Nothing sits beside the meaning, so long words line up exactly like short ones. */
+.cr-rel .rel-g { margin: 4px 0 0; }
+.cr-rel .rel-h { font-size: .85em; margin: 6px 0 1px; }
+.cr-rel .rel-l { columns: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11em, calc(50% - 7px)), 1fr)); column-gap: 14px; row-gap: 7px; align-items: start; margin: 0; }
+.cr-rel .rel-l li { min-width: 0; font-size: .7em; line-height: 1.3; }
+.cr-rel .rel-w { font-size: 1.1em; }
+.cr-rel .rel-w2 { margin-left: 5px; font-size: .9em; }
+.cr-rel .rel-w2::before { content: none; }
+.cr-rel .rel-r { margin: 0 0 0 6px; font-size: .9em; }
+.cr-rel .rel-m { display: block; }
+.cr-rel .rel-w + .rel-m { margin-left: 0; }
+
+/* --- 2.8.0: "Other readings" and "Words with this character / kanji / syllable" sit below Examples (back only) ---
+   Both blocks live inside the meaning field (Senses / DictionaryEntry), between <!--cr-rel--> markers; their
+   <details> carry "open" in the field. No script: the meaning section joins the card's flex column
+   (display: contents, as .cr-examples already does) and `order` places the blocks after the examples.
+   Order on the back: head, meanings, other spellings/forms (0) · examples (10) · other readings (20) ·
+   word list (21) · notes, More, strokes (60) · example sources (98) · footer (99).                     */
+.cr-back .cr-meanings { display: contents; }
+.cr-back .cr-meanings > :first-child { margin-top: 16px; }
+.cr-back > * { order: 60; }
+.cr-back > .cr-lvl, .cr-back > .cr-mode, .cr-back > .cr-head, .cr-back > .cr-spell,
+.cr-back > .cr-homographs, .cr-back > .cr-forms, .cr-back .cr-meanings > * { order: 0; }
+.cr-back .cr-examples > * { order: 10; }
+.cr-back .cr-meanings > .r-other { order: 20; }
+.cr-back .cr-meanings > .cr-rel { order: 21; }
+.cr-back .cr-examples > .ex-src { order: 98; }
+.cr-back > .cr-foot { order: 99; }
+.cr-back .cr-meanings > .r-other, .cr-back .cr-meanings > .cr-rel { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line); }
+.cr-back .cr-meanings > .r-other + .cr-rel { border-top: 0; padding-top: 0; }
+.cr-back .cr-meanings > .r-other > summary, .cr-back .cr-meanings > .cr-rel > summary {
+  color: var(--faint); font-size: .72em; font-weight: 650; text-transform: uppercase; letter-spacing: .08em; }
+/* narrow screens: the "alone" pill goes to the top-left corner, so it never covers the centred mode line */
+@media (max-width: 640px) {
+  .cr-defs[data-alone="only"]::before, .cr-defs[data-alone="some"]::before { top: 0; right: auto; left: 0; }
+}
+
+/* --- 2.9.0: register mark (Classical / Archaic / Literary), example status, one label per meaning group --- */
+.cr-reg { position: absolute; top: 0; right: 0; font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--faint);
+  border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; line-height: 1.5; white-space: nowrap; }
+/* under the level pill, and under the "alone" pill when both are there */
+.cr-lvl:not([data-l="N0"]):not([data-l="Reference"]):not([data-l=""]) ~ * .cr-reg { top: 26px; }
+.cr-lvl:not([data-l="N0"]):not([data-l="Reference"]):not([data-l=""]) ~ * .cr-defs[data-alone="only"] > .cr-reg,
+.cr-lvl:not([data-l="N0"]):not([data-l="Reference"]):not([data-l=""]) ~ * .cr-defs[data-alone="some"] > .cr-reg { top: 52px; }
+.cr .cr-reg-s { position: static; display: inline-block; margin-left: 6px; font-size: .62em; padding: 0 6px; vertical-align: middle; }
+.ex-st { margin-top: 2px; color: var(--faint); font-size: .66em; line-height: 1.35; }
+.ex-k2 { display: none; }
+.cr-back > .cr-noex { order: 10; }
+.cr-noex { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line); color: var(--faint); font-size: .76em; font-style: italic; }
+@media (max-width: 640px) {
+  .cr-lvl:not([data-l="N0"]):not([data-l="Reference"]):not([data-l=""]) ~ * .cr-defs > .cr-reg { top: 26px; }
+}
