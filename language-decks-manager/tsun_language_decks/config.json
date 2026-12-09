@@ -4,5 +4,8 @@
     "jp": false,
     "vn": false
   },
-  "update_folder": ""
+  "update_folder": "",
+  "check_at_start": true,
+  "last_check": "",
+  "applied_release": ""
 }

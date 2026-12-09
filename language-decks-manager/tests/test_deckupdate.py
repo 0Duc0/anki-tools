@@ -167,3 +167,36 @@ def test_failure_reports_items_already_applied(col, tmp_path, monkeypatch):
     with pytest.raises(RuntimeError) as err:
         deckupdate.apply_chosen(col, items, None, str(tmp_path / "undo"))
     assert [i.name for i in err.value.applied_items] == ["vietnamese-a-part01.json.gz"]
+
+
+# ---- GitHub: add-on version and start-up check ---------------------------------------------------------------
+def _release(tag, *names):
+    return {"tag_name": tag, "assets": [{"name": n, "browser_download_url": "https://x/" + n, "size": 5} for n in names]}
+
+
+def test_addon_update_only_when_newer():
+    data = _release("2026-12-20", "tsun_language_decks-1.2.0.ankiaddon", "tsun_language_decks-1.10.0.ankiaddon",
+                    "chinese-deck-2026-12-20.apkg")
+    assert deckupdate.addon_update(data, "1.1.0")["version"] == "1.10.0"          # 1.10 is newer than 1.2 (numbers, not text)
+    assert deckupdate.addon_update(data, "1.10.0") is None
+    assert deckupdate.addon_update(_release("t"), "1.0.0") is None
+
+
+def test_startup_status():
+    with_update = _release("2026-12-20", "vietnamese-update-2026-12-20.json.gz", "tsun_language_decks-1.1.0.ankiaddon")
+    st = deckupdate.startup_status(with_update, "1.1.0", "")
+    assert st["decks"] and st["addon"] is None and st["tag"] == "2026-12-20"
+    assert not deckupdate.startup_status(with_update, "1.1.0", "2026-12-20")["decks"]        # already applied from this release
+    assert deckupdate.startup_status(with_update, "1.0.0", "2026-12-20")["addon"]["version"] == "1.1.0"
+    only_decks_and_apkg = _release("2026-12-09", "chinese-deck-2026-12-09.apkg")
+    assert not deckupdate.startup_status(only_decks_and_apkg, "1.1.0", "")["decks"]           # a release without update files
+
+
+def test_installed_version_reads_manifest():
+    assert deckupdate.installed_version() == "1.1.0"
+
+
+def test_download_addon_writes_file(tmp_path, monkeypatch):
+    monkeypatch.setattr(deckupdate, "_get", lambda url: b"zip-bytes")
+    path = deckupdate.download_addon({"name": "tsun_language_decks-1.1.0.ankiaddon", "url": "https://x/a"}, str(tmp_path))
+    assert open(path, "rb").read() == b"zip-bytes" and not (tmp_path / "tsun_language_decks-1.1.0.ankiaddon.part").exists()

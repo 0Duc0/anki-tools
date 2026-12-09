@@ -102,3 +102,9 @@ Personal project, no license granted. Bundled fonts keep their SIL Open Font Lic
 - **Deck update files are cumulative.** One file per language holds every change since the base release; each field lists
   all earlier versions it may have, so a field is updated from any earlier release, and a field you edited yourself is
   still kept. Apply only the newest file. (Older add-ons cannot read these files: install 1.0.0 first.)
+
+## Version 1.1.0: updates come from GitHub
+
+- **Check for updates** now reads the newest GitHub release by default (the local folder is still available under *Use a local folder…*).
+- A newer add-on version can be installed from the update window.
+- Once a day at start-up Anki checks quietly and asks before doing anything. Turn it off with the box *Check for updates when Anki starts*.

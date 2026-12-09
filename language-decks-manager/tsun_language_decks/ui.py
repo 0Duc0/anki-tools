@@ -190,14 +190,14 @@ class _WrapCheck(QWidget):
 
 
 class AutoUpdatePanel(QGroupBox):
-    """Deck updates: one local folder, every language and part, one button, one backup."""
+    """Deck updates from GitHub (default) or from a local folder: every language and part, one button, one backup."""
 
     def __init__(self, parent) -> None:
         super().__init__("Deck updates")
         self.parent_dialog = parent
         self.items: list = []
         self.groups: list = []          # (items of one language, check box)
-        self.source = "local"
+        self.source = "github"
         lay = QVBoxLayout(self)
         intro = QLabel("Better meanings, more example sentences and new words for your Vietnamese, Japanese and "
                        "Chinese decks. Your review history and due dates are never touched.")
@@ -206,6 +206,7 @@ class AutoUpdatePanel(QGroupBox):
         self.folder_label = QLabel()
         self.folder_label.setWordWrap(True)
         self.folder_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.folder_label.setVisible(False)       # only shown when a local folder is used
         lay.addWidget(self.folder_label)
         self.rows = QVBoxLayout()
         lay.addLayout(self.rows)
@@ -223,10 +224,10 @@ class AutoUpdatePanel(QGroupBox):
         self.check_btn = QPushButton("Check for updates")
         self.update_btn = QPushButton("Back up and update")
         self.update_btn.setEnabled(False)
-        self.folder_btn = QPushButton("Change folder…")
-        self.github_btn = QPushButton("Check GitHub instead")
+        self.folder_btn = QPushButton("Use a local folder…")
+        self.github_btn = QPushButton("Back to GitHub")
         self.github_btn.setVisible(False)
-        self.check_btn.clicked.connect(self.check)
+        self.check_btn.clicked.connect(lambda: self.check(github=True))
         self.update_btn.clicked.connect(self.update)
         self.folder_btn.clicked.connect(self.change_folder)
         self.github_btn.clicked.connect(lambda: self.check(github=True))
@@ -235,7 +236,16 @@ class AutoUpdatePanel(QGroupBox):
             buttons.addWidget(b)
         buttons.addStretch(1)
         lay.addLayout(buttons)
+        self.at_start = QCheckBox("Check for updates when Anki starts")
+        self.at_start.setChecked(bool((mw.addonManager.getConfig(__name__) or {}).get("check_at_start", True)))
+        self.at_start.toggled.connect(self._save_at_start)
+        lay.addWidget(self.at_start)
         self._show_folder()
+
+    def _save_at_start(self, on: bool) -> None:
+        cfg = mw.addonManager.getConfig(__name__) or {}
+        cfg["check_at_start"] = bool(on)
+        mw.addonManager.writeConfig(__name__, cfg)
 
     def _show_folder(self) -> None:
         self.folder_label.setText(f"Update folder: <b>{update_folder()}</b>")
@@ -248,7 +258,7 @@ class AutoUpdatePanel(QGroupBox):
         cfg["update_folder"] = path
         mw.addonManager.writeConfig(__name__, cfg)
         self._show_folder()
-        self.check()
+        self.check(github=False)
 
     def _clear_rows(self) -> None:
         while self.rows.count():
@@ -272,7 +282,25 @@ class AutoUpdatePanel(QGroupBox):
             row.setContentsMargins(0, 0, 0, 0)
             self.rows.addWidget(holder)
 
-    def install_addon(self, path: str, button) -> None:
+    def _add_github_addon_row(self, addon: dict) -> None:
+        row = QHBoxLayout()
+        label = QLabel(f"New add-on version <b>{addon['version']}</b> is available "
+                       f"(you have {deckupdate.installed_version()}).")
+        label.setWordWrap(True)
+        btn = QPushButton("Install add-on")
+        btn.setAutoDefault(False)
+        btn.clicked.connect(lambda _=False, a=addon, b=btn: self.install_github_addon(a, b))
+        row.addWidget(label, 1)
+        row.addWidget(btn)
+        holder = QWidget()
+        holder.setLayout(row)
+        row.setContentsMargins(0, 0, 0, 0)
+        self.rows.addWidget(holder)
+
+    def install_github_addon(self, addon: dict, button) -> None:
+        download_and_install(addon, self, button)
+
+    def install_addon(self, path: str, button, archive: bool = True) -> None:
         try:
             result = mw.addonManager.install(path)
             ok = hasattr(result, "name") or type(result).__name__ == "InstallOk"
@@ -283,31 +311,44 @@ class AutoUpdatePanel(QGroupBox):
             showWarning(f"Could not install the add-on ({getattr(result, 'errmsg', result)}).\n\n"
                         f"Double-click the file instead:\n{path}", parent=self)
             return
-        deckupdate.archive([path], update_folder())
+        if archive:
+            deckupdate.archive([path], update_folder())
         button.setEnabled(False)
         showInfo("Add-on installed. Restart Anki to use the new version.", parent=self)
 
     def check(self, github: bool = False) -> None:
         github = github is True
         self.check_btn.setEnabled(False)
-        self.github_btn.setVisible(False)
+        self.github_btn.setVisible(not github)
+        self.folder_label.setVisible(not github)
         self.source = "github" if github else "local"
         folder = update_folder()
         self.status.setText("Checking GitHub…" if github else "Checking the update folder…")
 
         def op(col):
-            return deckupdate.check(col, DOWNLOADS) if github else deckupdate.local(col, folder)
+            if not github:
+                return deckupdate.local(col, folder), None
+            data = deckupdate.release_data()
+            addon = deckupdate.addon_update(data, deckupdate.installed_version())
+            try:
+                return deckupdate.check(col, DOWNLOADS, data=data), addon
+            except deckupdate.UpdateError as error:
+                if "no deck updates" in str(error):
+                    return [], addon
+                raise
 
-        def done(items):
+        def done(result):
+            items, addon = result
             self.check_btn.setEnabled(True)
             self.items = items
             self._clear_rows()
             if not github:
                 self._add_addon_rows()
+            elif addon:
+                self._add_github_addon_row(addon)
             if not items:
-                self.status.setText(("No updates for the decks in this collection." if github else
+                self.status.setText(("No deck updates in the newest release." if github else
                                      "No update files in the folder."))
-                self.github_btn.setVisible(not github)
                 return
             by_lang: dict = {}
             for item in items:
@@ -341,7 +382,6 @@ class AutoUpdatePanel(QGroupBox):
         def failed(err):
             self.check_btn.setEnabled(True)
             self.status.setText(str(err))
-            self.github_btn.setVisible(not github)
 
         QueryOp(parent=self, op=op, success=done).failure(failed) \
             .with_progress("Checking for deck updates…").run_in_background()
@@ -383,6 +423,10 @@ class AutoUpdatePanel(QGroupBox):
             text = [f"{lang}: {c:,} notes improved, {a:,} new words" + (", new card layout" if lay else "")
                     for lang, (c, a, lay) in lines.items()]
             note = "\n\nThe files were moved to the Archive folder." if source == "local" else ""
+            if source == "github" and chosen and all(i.applied for i in chosen):
+                cfg = mw.addonManager.getConfig(__name__) or {}
+                cfg["applied_release"] = chosen[0].release
+                mw.addonManager.writeConfig(__name__, cfg)
             showInfo("Done.\n\n" + "\n".join(text) + note + "\n\nSync afterwards as usual.", parent=self)
             self.check(github=source == "github")
 
@@ -637,7 +681,7 @@ class HintsPanel(QGroupBox):
             tooltip("Saved – used when the new card layout is installed.")
 
 
-def open_dialog() -> None:
+def open_dialog(check: bool = False) -> None:
     if not mw.col:
         return
     d = QDialog(mw)
@@ -652,7 +696,10 @@ def open_dialog() -> None:
     scroll.setWidget(body)
     outer.addWidget(scroll, 1)
     lay = QVBoxLayout(body)
-    lay.addWidget(AutoUpdatePanel(d))
+    panel = AutoUpdatePanel(d)
+    lay.addWidget(panel)
+    if check:
+        QTimer.singleShot(0, lambda: panel.check(github=True))
     lay.addWidget(HintsPanel(d))
 
     more = QToolButton()
@@ -721,6 +768,72 @@ def open_dialog() -> None:
     _exec(d)
 
 
+def download_and_install(addon: dict, parent, button=None) -> None:
+    """Download the add-on file from GitHub, then install it (Anki must be restarted afterwards)."""
+    if button is not None:
+        button.setEnabled(False)
+
+    def done(path):
+        try:
+            result = mw.addonManager.install(path)
+            ok = hasattr(result, "name") or type(result).__name__ == "InstallOk"
+        except Exception as error:
+            ok, result = False, error
+        if ok:
+            showInfo("Add-on installed. Restart Anki to use the new version.", parent=parent)
+        else:
+            if button is not None:
+                button.setEnabled(True)
+            showWarning(f"Could not install the add-on ({getattr(result, 'errmsg', result)}).\n\n"
+                        f"Double-click the downloaded file instead:\n{path}", parent=parent)
+
+    def failed(error):
+        if button is not None:
+            button.setEnabled(True)
+        showWarning(str(error), parent=parent)
+
+    QueryOp(parent=parent, op=lambda col: deckupdate.download_addon(addon, DOWNLOADS), success=done) \
+        .failure(failed).with_progress("Downloading the add-on…").run_in_background()
+
+
+def _startup_check() -> None:
+    """Once a day, quietly: is there a newer add-on or are there deck updates on GitHub? Ask before doing anything."""
+    cfg = mw.addonManager.getConfig(__name__) or {}
+    today = time.strftime("%Y-%m-%d")
+    if not cfg.get("check_at_start", True) or cfg.get("last_check") == today or not mw.col:
+        return
+    installed = deckupdate.installed_version()
+    applied = str(cfg.get("applied_release", ""))
+
+    def task():
+        return deckupdate.startup_status(deckupdate.release_data(), installed, applied)
+
+    def done(future):
+        try:
+            status = future.result()
+        except Exception:
+            return                                  # offline or GitHub down: stay silent, try again next start
+        fresh = mw.addonManager.getConfig(__name__) or {}
+        fresh["last_check"] = today
+        mw.addonManager.writeConfig(__name__, fresh)
+        if status["addon"]:
+            a = status["addon"]
+            if askUser(f"A new version of Tsun Language Decks Manager is available: {a['version']} "
+                       f"(you have {installed}).\n\nInstall it now? Anki must be restarted afterwards.",
+                       parent=mw, title="Tsun Language Decks Manager"):
+                download_and_install(a, mw)
+        elif status["decks"]:
+            if askUser("New deck updates are available on GitHub.\n\nOpen the update window and check them?",
+                       parent=mw, title="Tsun Language Decks Manager"):
+                open_dialog(check=True)
+
+    mw.taskman.run_in_background(task, done)
+
+
 action = QAction("Tsun Language Decks Manager…", mw)
-action.triggered.connect(open_dialog)
+action.triggered.connect(lambda: open_dialog())
 mw.form.menuTools.addAction(action)
+
+from aqt import gui_hooks  # noqa: E402
+
+gui_hooks.profile_did_open.append(lambda: QTimer.singleShot(8000, _startup_check))

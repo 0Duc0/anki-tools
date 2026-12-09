@@ -23,6 +23,7 @@ RELEASES_API = "https://api.github.com/repos/0Duc0/anki-language-decks/releases/
 # pack language → add-on language key and label
 LANGS = {"vi": ("vn", "Vietnamese"), "ja": ("jp", "Japanese"), "zh": ("cn", "Chinese")}
 _ASSET = re.compile(r"^(vietnamese|japanese|chinese)-update-.*\.json(\.gz)?$")
+_ADDON = re.compile(r"^tsun_language_decks-(\d+(?:\.\d+)*)\.ankiaddon$")
 _LOCAL = re.compile(r"^(vietnamese|japanese|chinese)-.*\.json(\.gz)?$")
 _ASSET_LANG = {"vietnamese": "vi", "japanese": "ja", "chinese": "zh"}
 TIMEOUT = 30
@@ -67,9 +68,55 @@ def _get(url: str) -> bytes:
         raise UpdateError(f"Could not reach GitHub ({error}). Check the internet connection and try again.") from error
 
 
-def latest(api: str = RELEASES_API) -> list[Available]:
+def release_data(api: str = RELEASES_API) -> dict:
+    """The newest GitHub release (tag and assets)."""
+    return json.loads(_get(api).decode("utf-8"))
+
+
+def installed_version() -> str:
+    """Version of this add-on (manifest.json next to this file)."""
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "manifest.json"), encoding="utf-8") as f:
+            return str(json.load(f).get("human_version", "0"))
+    except (OSError, ValueError):
+        return "0"
+
+
+def _ver(text: str) -> tuple:
+    return tuple(int(x) for x in re.findall(r"\d+", text)) or (0,)
+
+
+def addon_update(data: dict, installed: str) -> dict | None:
+    """The add-on file of the release when it is newer than the installed version: {version, name, url, size}."""
+    best = None
+    for asset in data.get("assets", []):
+        m = _ADDON.match(str(asset.get("name", "")))
+        if m and _ver(m.group(1)) > _ver(installed) and (best is None or _ver(m.group(1)) > _ver(best["version"])):
+            best = {"version": m.group(1), "name": asset["name"], "url": asset["browser_download_url"],
+                    "size": int(asset.get("size", 0))}
+    return best
+
+
+def startup_status(data: dict, installed: str, applied_release: str) -> dict:
+    """What to tell the user when Anki starts: a newer add-on, and/or deck updates not applied from GitHub yet."""
+    tag = str(data.get("tag_name", ""))
+    has_decks = any(_ASSET.match(str(a.get("name", ""))) for a in data.get("assets", []))
+    return {"addon": addon_update(data, installed), "decks": bool(has_decks and tag and tag != applied_release), "tag": tag}
+
+
+def download_addon(addon: dict, folder: str) -> str:
+    """Save the add-on file (always fresh) and return its path."""
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, addon["name"])
+    with open(path + ".part", "wb") as f:
+        f.write(_get(addon["url"]))
+    os.replace(path + ".part", path)
+    return path
+
+
+def latest(api: str = RELEASES_API, data: dict | None = None) -> list[Available]:
     """The update files of the newest release."""
-    data = json.loads(_get(api).decode("utf-8"))
+    data = data if data is not None else release_data(api)
     out = []
     for asset in data.get("assets", []):
         m = _ASSET.match(str(asset.get("name", "")))
@@ -120,10 +167,10 @@ def inspect(col, item: Available) -> Available:
     return item
 
 
-def check(col, folder: str, api: str = RELEASES_API) -> list[Available]:
+def check(col, folder: str, api: str = RELEASES_API, data: dict | None = None) -> list[Available]:
     """Newest updates for the languages this collection has."""
     found = []
-    for item in latest(api):
+    for item in latest(api, data):
         try:
             runner.find_model(col, LANGS[item.language][0])
         except Exception:
