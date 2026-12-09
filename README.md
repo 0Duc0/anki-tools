@@ -9,7 +9,7 @@ Add-ons for Anki (desktop, Anki 25.09 or newer). Each one is a single `.ankiaddo
 
 ## Install
 
-1. Open the **Releases** page (link in the table) and download the `.ankiaddon` file of the newest release.
+1. Click the **latest release** link in the table. Scroll down to **Assets** and click the file that ends in `.ankiaddon`. It downloads.
 2. In Anki: *Tools › Add-ons › Install from file…* and pick the file.
 3. Restart Anki.
 

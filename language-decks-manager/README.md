@@ -8,14 +8,16 @@ new words without touching your own notes or your learning progress.
 |---|---|---|
 | ![Chinese card](docs/screenshots/cn-dongku.png) | ![Japanese card](docs/screenshots/jp-kimochi.png) | ![Vietnamese card](docs/screenshots/vn-thuong-after.png) |
 
-## Install
+## Install (about 2 minutes)
 
-1. Download `tsun_language_decks-<version>.ankiaddon` from the [latest release](https://github.com/0Duc0/anki-tools/releases?q=language-decks-manager).
-2. Anki: *Tools › Add-ons › Install from file…*, pick the file, restart Anki.
-3. Open *Tools › Tsun Language Decks Manager…* to change the card layout or to install deck updates
-   (the updates themselves are on the [decks page](https://github.com/0Duc0/anki-language-decks/releases/latest)).
+1. Open the [releases page](https://github.com/0Duc0/anki-tools/releases?q=language-decks-manager). Scroll down to **Assets** and click the file that ends in `.ankiaddon`. It downloads.
+2. In Anki click **Tools → Add-ons → Install from file…**, choose that file, then close and reopen Anki.
+3. You will now find **Tools → Tsun Language Decks Manager…** in Anki.
 
-Previously called "Card Redesign". Installing this version switches the old one off.
+New to the decks, or want the newest content? Follow the step-by-step guide on the
+[decks page](https://github.com/0Duc0/anki-language-decks#step-by-step).
+
+*Previously called "Card Redesign". Installing this version switches the old one off.*
 
 ## What the layout does
 
