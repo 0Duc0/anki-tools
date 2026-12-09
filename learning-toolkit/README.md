@@ -19,13 +19,13 @@ menu, one settings file and one place to switch parts on and off.
 ## Install
 
 1. Download `learning_toolkit-<version>.ankiaddon` from the newest `toolkit-v…` release in
-   [Releases](../../releases) and double-click it (or *Tools › Add-ons › Install from file…*).
+   [Releases](https://github.com/0Duc0/anki-tools/releases) and double-click it (or *Tools › Add-ons › Install from file…*).
 2. Restart Anki.
 
 Requires Anki 25.02 or newer.
 
 **Only want one part?** Every part is also released on its own (e.g. `deck_progress-1.7.0.ankiaddon`), and
-older versions stay downloadable. How versions, upgrading and downgrading work: [docs/versions.md](docs/versions.md).
+How versions, upgrading and downgrading work: [docs/versions.md](docs/versions.md).
 What changed: [docs/changelog.md](docs/changelog.md).
 
 ### Coming from the separate add-ons

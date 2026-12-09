@@ -1,4 +1,4 @@
-> **Moved.** This add-on is continued as the Learning Toolkit (Change Deck counts) in [0Duc0/anki-learning-toolkit](https://github.com/0Duc0/anki-learning-toolkit) – download the current version from its [releases](https://github.com/0Duc0/anki-learning-toolkit/releases/latest). This repository is archived.
+> **Moved.** This add-on is continued as the Learning Toolkit (Change Deck counts) in the toolkit in [0Duc0/anki-tools](https://github.com/0Duc0/anki-tools) – download the current version from its [releases](https://github.com/0Duc0/anki-tools/releases). This folder is kept for reference only.
 
 # Change Deck: menu entry + counts
 

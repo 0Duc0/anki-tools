@@ -371,7 +371,7 @@ class SettingsDialog(QDialog):
         estimate_form.addRow("Time shown in", self.time_unit)
         self.show_date = QCheckBox("Show finish date")
         estimate_form.addRow("", self.show_date)
-        how = QLabel('<a href="https://github.com/0Duc0/anki-learning-toolkit/blob/main/docs/deck-progress-estimate.md">'
+        how = QLabel('<a href="https://github.com/0Duc0/anki-tools/blob/main/learning-toolkit/docs/deck-progress-estimate.md">'
                      'How the estimate is calculated</a>')
         how.setOpenExternalLinks(True)
         details.addWidget(how)

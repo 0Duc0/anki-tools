@@ -65,7 +65,7 @@ Tested at full size on copies of the real collections: 22,221 Vietnamese notes a
 
 ## Install
 
-Download `card_redesign-<version>.ankiaddon` from the [latest release](../../releases/latest), double-click it
+Download `card_redesign-<version>.ankiaddon` from the [latest Card Redesign release](https://github.com/0Duc0/anki-tools/releases?q=card-redesign), double-click it
 (or *Tools › Add-ons › Install from file…*) and restart Anki. Requires Anki 25.09 or newer.
 
 ## Development

@@ -1,4 +1,4 @@
-> **Moved.** This add-on is continued as Periodic Backup & Sync 3.2 in [0Duc0/anki-backup-sync](https://github.com/0Duc0/anki-backup-sync) – download the current version from its [releases](https://github.com/0Duc0/anki-backup-sync/releases/latest). This repository is archived.
+> **Moved.** This add-on is continued as Periodic Backup & Sync 3.2 in [0Duc0/anki-backup-sync](https://github.com/0Duc0/anki-backup-sync) – download the current version from its [releases](https://github.com/0Duc0/anki-backup-sync/releases/latest). This folder is kept for reference only.
 
 # Periodic Backup & Sync
 

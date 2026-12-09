@@ -54,7 +54,7 @@ def build_single(key: str) -> pathlib.Path:
     config = json.loads((PKG / "config.json").read_text()).get(key, {})
     legacy = ROOT / "docs" / "legacy" / key
     manifest = {"package": info["package"], "name": info["name"], "human_version": info["version"],
-                "min_point_version": 250200, "homepage": "https://github.com/0Duc0/anki-learning-toolkit"}
+                "min_point_version": 250200, "homepage": "https://github.com/0Duc0/anki-tools/tree/main/learning-toolkit"}
     out = ROOT / "dist" / f"{info['package']}-{info['version']}.ankiaddon"
     out.parent.mkdir(exist_ok=True)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:

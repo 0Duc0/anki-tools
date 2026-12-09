@@ -7,9 +7,8 @@ so a part behaves the same in the toolkit and on its own.
 |---|---|
 | All eight parts | `learning_toolkit-<version>.ankiaddon` from a `toolkit-v…` release |
 | Only one part | `<package>-<version>.ankiaddon` from that part's release (e.g. `deck-progress-v1.7.0`) |
-| An older version | the release of that version, or **Older versions** (the last stand-alone builds) |
 
-All releases: [Releases](../../../releases). Each release lists what changed.
+All releases: [Releases](https://github.com/0Duc0/anki-tools/releases). Only the newest release of each add-on is kept; each release lists what changed.
 
 ## Version numbers
 
@@ -65,10 +64,10 @@ Install the older file over the newer one (same folder) and restart. Settings st
 keys, and older versions ignore keys they don't know. Going back over a **MAJOR** version (e.g. Search Assistant
 4 → 3) keeps the shared settings; new options return to their defaults.
 
-To go back to an older toolkit, install that `learning_toolkit-…` file the same way.
+To go back to an older toolkit, install that `learning_toolkit-…` file the same way (only possible if you still have the file: old releases are not kept on GitHub).
 
 ## Card Redesign, Backup & Sync
 
-These two are separate add-ons with their own repositories and the same rules:
-[anki-card-redesign](https://github.com/0Duc0/anki-card-redesign/releases),
-[anki-backup-sync](https://github.com/0Duc0/anki-backup-sync/releases).
+These two are separate add-ons with the same rules: Card Redesign is in the `card-redesign/` folder of this
+repository ([releases](https://github.com/0Duc0/anki-tools/releases?q=card-redesign)); Backup & Sync is in its own
+repository, [anki-backup-sync](https://github.com/0Duc0/anki-backup-sync/releases).
