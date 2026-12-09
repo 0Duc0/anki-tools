@@ -1,6 +1,7 @@
 """Automatic deck updates: where new words go, finding updates in a release, one-button run."""
 import gzip
 import json
+import os
 
 import pytest
 
@@ -61,3 +62,108 @@ def test_check_finds_downloads_and_runs(col, tmp_path, monkeypatch):
 def test_no_network_is_a_clear_message(tmp_path):
     with pytest.raises(deckupdate.UpdateError, match="Could not reach GitHub"):
         deckupdate.latest((tmp_path / "missing.json").as_uri())
+
+
+# ---- local folder source -------------------------------------------------------------------------------------
+def _vn_only(monkeypatch):
+    monkeypatch.setattr(deckupdate.runner, "find_model",
+                        lambda col, lang: {} if lang == "vn" else (_ for _ in ()).throw(ValueError("none")))
+    monkeypatch.setattr(deckupdate, "layout_needed", lambda col, lang: False)
+
+
+def test_local_lists_parts_in_order(col, tmp_path, monkeypatch):
+    _vn_only(monkeypatch)
+    _pack(tmp_path, "vietnamese-x-part02.json.gz", [])
+    _pack(tmp_path, "vietnamese-x-part01.json.gz", [])
+    items = deckupdate.local(col, str(tmp_path))
+    assert [i.name for i in items] == ["vietnamese-x-part01.json.gz", "vietnamese-x-part02.json.gz"]
+    assert all(i.release == "local" and i.path.endswith(i.name) for i in items)
+
+
+def test_local_empty_or_missing_folder_returns_empty(col, tmp_path):
+    assert deckupdate.local(col, str(tmp_path / "nope")) == []
+    assert deckupdate.local(col, str(tmp_path)) == []
+
+
+def test_local_keeps_broken_file_as_problem(col, tmp_path, monkeypatch):
+    _vn_only(monkeypatch)
+    (tmp_path / "vietnamese-bad.json.gz").write_bytes(b"not gzip")
+    _pack(tmp_path, "vietnamese-good.json.gz", [])
+    items = deckupdate.local(col, str(tmp_path))
+    assert {i.name: bool(i.problem) for i in items} == {"vietnamese-bad.json.gz": True, "vietnamese-good.json.gz": False}
+
+
+def test_archive_moves_and_never_overwrites(tmp_path):
+    (tmp_path / "f.json.gz").write_bytes(b"1")
+    first = deckupdate.archive([str(tmp_path / "f.json.gz")], str(tmp_path))
+    (tmp_path / "f.json.gz").write_bytes(b"2")
+    second = deckupdate.archive([str(tmp_path / "f.json.gz")], str(tmp_path))
+    assert [os.path.basename(p) for p in first + second] == ["f.json.gz", "f-2.json.gz"]
+    assert all(os.path.dirname(p) == str(tmp_path / "Archive") for p in first + second)
+    assert not (tmp_path / "f.json.gz").exists()
+    assert (tmp_path / "Archive" / "f.json.gz").read_bytes() == b"1"
+
+
+def test_addon_files(tmp_path):
+    (tmp_path / "card_redesign-2.10.0.ankiaddon").write_bytes(b"x")
+    (tmp_path / "other.txt").write_bytes(b"x")
+    assert [os.path.basename(p) for p in deckupdate.addon_files(str(tmp_path))] == ["card_redesign-2.10.0.ankiaddon"]
+    assert deckupdate.addon_files(str(tmp_path / "nope")) == []
+
+
+def test_run_passes_mode(col, tmp_path, monkeypatch):
+    from test_updater import note
+    _vn_only(monkeypatch)
+    n = note(col, "vốn")
+    n["Gloss"] = "my own gloss"
+    col.update_notes([n])
+    _pack(tmp_path, "vietnamese-a.json.gz", [upd("g-vốn", ["vốn", "id-vốn"], Gloss=("originally", "capital"))])
+    item = deckupdate.local(col, str(tmp_path))[0]
+    deckupdate.run(col, item, str(tmp_path / "undo"))                       # default = safe
+    assert note(col, "vốn")["Gloss"] == "my own gloss"
+    item = deckupdate.local(col, str(tmp_path))[0]
+    deckupdate.run(col, item, str(tmp_path / "undo"), mode="reset_keep_notes")
+    assert note(col, "vốn")["Gloss"] == "capital"
+
+
+def test_two_parts_install_layout_once(col, tmp_path, monkeypatch):
+    _vn_only(monkeypatch)
+    monkeypatch.setattr(deckupdate.runner, "find_model", lambda col, lang: {"tmpls": []})
+    state = {"done": False, "calls": 0}
+    monkeypatch.setattr(deckupdate, "layout_needed", lambda col, lang: not state["done"])
+    monkeypatch.setattr(deckupdate.runner, "apply", lambda *a, **k: (state.update(done=True, calls=state["calls"] + 1),
+                                                                      type("R", (), {"notes_changed": 0, "templates_updated": True})())[1])
+    monkeypatch.setattr(deckupdate.runner, "ensure_layout", lambda *a, **k: (state.update(done=True, calls=state["calls"] + 1), True)[1])
+    _pack(tmp_path, "vietnamese-a-part01.json.gz", [])
+    _pack(tmp_path, "vietnamese-a-part02.json.gz", [])
+    items = deckupdate.local(col, str(tmp_path))
+    assert all(i.layout_needed for i in items)
+    for item in items:
+        deckupdate.run(col, item, str(tmp_path / "undo"))
+    assert state["calls"] == 1
+
+
+def test_apply_chosen_skips_problem_items_and_marks_applied(col, tmp_path, monkeypatch):
+    _vn_only(monkeypatch)
+    (tmp_path / "vietnamese-bad.json.gz").write_bytes(b"x")
+    _pack(tmp_path, "vietnamese-good.json.gz", [])
+    items = deckupdate.local(col, str(tmp_path))
+    results = deckupdate.apply_chosen(col, items, None, str(tmp_path / "undo"))
+    assert len(results) == 1
+    assert [i.name for i in items if i.applied] == ["vietnamese-good.json.gz"]
+
+
+def test_failure_reports_items_already_applied(col, tmp_path, monkeypatch):
+    _vn_only(monkeypatch)
+    _pack(tmp_path, "vietnamese-a-part01.json.gz", [])
+    _pack(tmp_path, "vietnamese-a-part02.json.gz", [])
+    items = deckupdate.local(col, str(tmp_path))
+    real = deckupdate.run
+    def flaky(col, item, *a, **k):
+        if item.name.endswith("part02.json.gz"):
+            raise RuntimeError("boom")
+        return real(col, item, *a, **k)
+    monkeypatch.setattr(deckupdate, "run", flaky)
+    with pytest.raises(RuntimeError) as err:
+        deckupdate.apply_chosen(col, items, None, str(tmp_path / "undo"))
+    assert [i.name for i in err.value.applied_items] == ["vietnamese-a-part01.json.gz"]

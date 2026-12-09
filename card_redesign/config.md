@@ -1,1 +1,2 @@
 - `hints_open`: per language (`cn`, `jp`, `vn`) – `true` shows the hints on the Meaning → word cards open, without the "Hints" button. Change it in *Tools › Card redesign…*; the card layout is updated right away.
+- `update_folder`: folder the deck update files are read from (empty = `~/Downloads/ANKI/Claude/Updates`). Applied files are moved to its `Archive` subfolder. Change it with *Change folder…* in *Tools › Card redesign…*.

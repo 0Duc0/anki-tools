@@ -6,8 +6,8 @@ import time
 
 from aqt import mw
 from aqt.operations import QueryOp
-from aqt.qt import (QAction, QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout,
-                    QInputDialog, QLabel, QPushButton, Qt, QToolButton, QVBoxLayout, QWidget)
+from aqt.qt import (QAction, QCheckBox, QComboBox, QDialog, QFileDialog, QFrame, QFormLayout, QGroupBox, QHBoxLayout,
+                    QInputDialog, QLabel, QPushButton, QScrollArea, Qt, QTimer, QToolButton, QVBoxLayout, QWidget)
 from aqt.utils import askUser, showInfo, showWarning, tooltip
 
 from . import deckupdate, hints, runner, updater
@@ -156,109 +156,242 @@ class _DeckChoice(QWidget):
             self.set_deck(mw.col.decks.id_for_name(name))
 
 
+MODE_LABELS = (("safe", "Keep fields I edited (recommended)"),
+               ("reset", "Reset all fields (also my edits and notes)"),
+               ("reset_keep_notes", "Reset my edits, keep my notes"))
+
+
+def update_folder() -> str:
+    cfg = mw.addonManager.getConfig(__name__) or {}
+    return os.path.expanduser(cfg.get("update_folder") or deckupdate.DEFAULT_FOLDER)
+
+
+class _WrapCheck(QWidget):
+    """A check box whose text wraps instead of running off the window."""
+
+    def __init__(self, text: str, checked: bool, enabled: bool, tip: str = "") -> None:
+        super().__init__()
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        self.box = QCheckBox()
+        self.box.setChecked(checked)
+        self.box.setEnabled(enabled)
+        self.label = QLabel(text)
+        self.label.setWordWrap(True)
+        self.label.setEnabled(enabled)
+        if tip:
+            self.setToolTip(tip)
+        self.label.mousePressEvent = lambda e: self.box.toggle() if self.box.isEnabled() else None
+        row.addWidget(self.box, 0, Qt.AlignmentFlag.AlignTop)
+        row.addWidget(self.label, 1)
+
+    def isChecked(self) -> bool:
+        return self.box.isChecked()
+
+
 class AutoUpdatePanel(QGroupBox):
-    """Check GitHub for new deck updates and apply them with one button."""
+    """Deck updates: one local folder, every language and part, one button, one backup."""
 
     def __init__(self, parent) -> None:
         super().__init__("Deck updates")
         self.parent_dialog = parent
         self.items: list = []
-        self.boxes: list = []
+        self.groups: list = []          # (items of one language, check box)
+        self.source = "local"
         lay = QVBoxLayout(self)
         intro = QLabel("Better meanings, more example sentences and new words for your Vietnamese, Japanese and "
-                       "Chinese decks. Your own notes, review history and due dates are never touched, and fields "
-                       "you edited yourself stay as they are.")
+                       "Chinese decks. Your review history and due dates are never touched.")
         intro.setWordWrap(True)
         lay.addWidget(intro)
+        self.folder_label = QLabel()
+        self.folder_label.setWordWrap(True)
+        self.folder_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        lay.addWidget(self.folder_label)
         self.rows = QVBoxLayout()
         lay.addLayout(self.rows)
         self.status = QLabel("")
         self.status.setWordWrap(True)
         lay.addWidget(self.status)
+        modes = QHBoxLayout()
+        modes.addWidget(QLabel("Fields I edited:"))
+        self.mode = QComboBox()
+        for key, label in MODE_LABELS:
+            self.mode.addItem(label, key)
+        modes.addWidget(self.mode, 1)
+        lay.addLayout(modes)
         buttons = QHBoxLayout()
         self.check_btn = QPushButton("Check for updates")
         self.update_btn = QPushButton("Back up and update")
         self.update_btn.setEnabled(False)
+        self.folder_btn = QPushButton("Change folder…")
+        self.github_btn = QPushButton("Check GitHub instead")
+        self.github_btn.setVisible(False)
         self.check_btn.clicked.connect(self.check)
         self.update_btn.clicked.connect(self.update)
-        buttons.addWidget(self.check_btn)
-        buttons.addWidget(self.update_btn)
+        self.folder_btn.clicked.connect(self.change_folder)
+        self.github_btn.clicked.connect(lambda: self.check(github=True))
+        for b in (self.check_btn, self.update_btn, self.folder_btn, self.github_btn):
+            b.setAutoDefault(False)
+            buttons.addWidget(b)
         buttons.addStretch(1)
         lay.addLayout(buttons)
+        self._show_folder()
+
+    def _show_folder(self) -> None:
+        self.folder_label.setText(f"Update folder: <b>{update_folder()}</b>")
+
+    def change_folder(self) -> None:
+        path = QFileDialog.getExistingDirectory(self, "Folder with the update files", update_folder())
+        if not path:
+            return
+        cfg = mw.addonManager.getConfig(__name__) or {}
+        cfg["update_folder"] = path
+        mw.addonManager.writeConfig(__name__, cfg)
+        self._show_folder()
+        self.check()
 
     def _clear_rows(self) -> None:
         while self.rows.count():
             item = self.rows.takeAt(0)
             if item.widget():
                 item.widget().deleteLater()
-        self.boxes = []
+        self.groups = []
 
-    def check(self) -> None:
+    def _add_addon_rows(self) -> None:
+        for path in deckupdate.addon_files(update_folder()):
+            row = QHBoxLayout()
+            label = QLabel(f"New add-on version: <b>{os.path.basename(path)}</b> (install, then restart Anki)")
+            label.setWordWrap(True)
+            btn = QPushButton("Install add-on")
+            btn.setAutoDefault(False)
+            btn.clicked.connect(lambda _=False, p=path, b=btn: self.install_addon(p, b))
+            row.addWidget(label, 1)
+            row.addWidget(btn)
+            holder = QWidget()
+            holder.setLayout(row)
+            row.setContentsMargins(0, 0, 0, 0)
+            self.rows.addWidget(holder)
+
+    def install_addon(self, path: str, button) -> None:
+        try:
+            result = mw.addonManager.install(path)
+            ok = hasattr(result, "name") or type(result).__name__ == "InstallOk"
+        except Exception as e:
+            showWarning(f"Could not install the add-on here ({e}).\n\nDouble-click the file instead:\n{path}", parent=self)
+            return
+        if not ok:
+            showWarning(f"Could not install the add-on ({getattr(result, 'errmsg', result)}).\n\n"
+                        f"Double-click the file instead:\n{path}", parent=self)
+            return
+        deckupdate.archive([path], update_folder())
+        button.setEnabled(False)
+        showInfo("Add-on installed. Restart Anki to use the new version.", parent=self)
+
+    def check(self, github: bool = False) -> None:
+        github = github is True
         self.check_btn.setEnabled(False)
-        self.status.setText("Checking GitHub…")
+        self.github_btn.setVisible(False)
+        self.source = "github" if github else "local"
+        folder = update_folder()
+        self.status.setText("Checking GitHub…" if github else "Checking the update folder…")
+
+        def op(col):
+            return deckupdate.check(col, DOWNLOADS) if github else deckupdate.local(col, folder)
 
         def done(items):
             self.check_btn.setEnabled(True)
             self.items = items
             self._clear_rows()
+            if not github:
+                self._add_addon_rows()
             if not items:
-                self.status.setText("No updates for the decks in this collection.")
+                self.status.setText(("No updates for the decks in this collection." if github else
+                                     "No update files in the folder."))
+                self.github_btn.setVisible(not github)
                 return
+            by_lang: dict = {}
             for item in items:
-                box = QCheckBox(f"{item.label} ({item.release}) – {deckupdate.describe(item)}")
-                box.setChecked(item.has_work)
-                box.setEnabled(item.has_work)
-                if item.plan is not None:
-                    kept = sum(item.plan.kept_your_edit.values())
-                    tip = [f"Note type: {item.plan.model_name}", f"Notes found: {item.plan.matched:,}"]
-                    if kept:
-                        tip.append(f"Left as you edited them: {kept:,} fields")
-                    if item.plan.new_notes:
-                        tip.append(f"New words go to: {item.deck_name.replace('::', ' › ')}")
-                    box.setToolTip("\n".join(tip))
+                by_lang.setdefault(item.language, []).append(item)
+            for lang_items in by_lang.values():
+                work = [i for i in lang_items if i.has_work]
+                problems = [i for i in lang_items if i.problem]
+                notes = sum(len(i.plan.to_change) for i in work)
+                new = sum(len(i.plan.new_notes) for i in work)
+                bits = []
+                if any(i.layout_needed for i in work):
+                    bits.append("new card layout")
+                if notes:
+                    bits.append(f"{notes:,} notes improved")
+                if new:
+                    bits.append(f"{new:,} new words")
+                text = f"<b>{lang_items[0].label}</b> · {len(lang_items)} file{'s' if len(lang_items) != 1 else ''} · " \
+                       + (" · ".join(bits) if bits else "up to date")
+                if problems:
+                    text += "<br>Cannot read: " + "; ".join(f"{i.name} ({i.problem})" for i in problems)
+                box = _WrapCheck(text, bool(work), bool(work),
+                                 "\n".join(f"{i.name}: {deckupdate.describe(i)}" for i in lang_items))
                 self.rows.addWidget(box)
-                self.boxes.append(box)
-            work = [i for i in items if i.has_work]
-            self.update_btn.setEnabled(bool(work))
-            self.status.setText("Everything is up to date." if not work else
-                                "Press <b>Back up and update</b>. Anki makes a full backup first.")
+                self.groups.append((work, box))
+            any_work = any(work for work, _ in self.groups)
+            self.update_btn.setEnabled(any_work)
+            QTimer.singleShot(0, getattr(self.parent_dialog, "fit", lambda: None))
+            self.status.setText("Everything is up to date." if not any_work else
+                                "Press <b>Back up and update</b>. Anki makes one full backup first.")
 
         def failed(err):
             self.check_btn.setEnabled(True)
             self.status.setText(str(err))
+            self.github_btn.setVisible(not github)
 
-        QueryOp(parent=self, op=lambda col: deckupdate.check(col, DOWNLOADS), success=done).failure(failed) \
+        QueryOp(parent=self, op=op, success=done).failure(failed) \
             .with_progress("Checking for deck updates…").run_in_background()
 
     def update(self) -> None:
-        chosen = [i for i, b in zip(self.items, self.boxes) if b.isChecked() and i.has_work]
+        chosen = [i for work, box in self.groups if box.isChecked() for i in work]
         if not chosen:
             return
-        names = ", ".join(i.label for i in chosen)
-        if not askUser(f"Update {names}?\n\nAnki makes a full backup first. You can undo each update later "
-                       "(Advanced › Undo an update…).", parent=self):
+        mode = self.mode.currentData()
+        names = ", ".join(dict.fromkeys(i.label for i in chosen))
+        warn = "" if mode == "safe" else ("\n\nRESET: fields you edited are replaced"
+                                           + (" and so are your personal notes" if mode == "reset" else "")
+                                           + ". The old values go into the undo file.")
+        if not askUser(f"Update {names} ({len(chosen)} file{'s' if len(chosen) != 1 else ''})?\n\n"
+                       f"Anki makes one full backup first. You can undo each update later "
+                       f"(Advanced › Undo an update…).{warn}", parent=self):
             return
+        folder, source = update_folder(), self.source
+        already = [i.path for i in self.items if not i.problem and not i.has_work]   # nothing left to do: tidy away
 
         def op(col):
             mw.create_backup_now()       # raises on failure: nothing is written without a backup
-            return [deckupdate.run(col, item, USER_DIR, progress=_progress(f"Updating {item.label}")) for item in chosen]
+            try:
+                return deckupdate.apply_chosen(col, chosen, mode, USER_DIR,
+                                               lambda item: _progress(f"Updating {item.label}"))
+            finally:                     # whatever was applied leaves the folder, even if a later file failed
+                if source == "local":
+                    deckupdate.archive([i.path for i in chosen if i.applied] + already, folder)
 
         def done(results):
             mw.reset()
             self.update_btn.setEnabled(False)
-            lines = []
+            lines: dict = {}
             for r in results:
-                line = f"{r['language']}: {r.get('changed_notes', 0):,} notes improved, {r.get('added_notes', 0):,} new words"
-                if r.get("layout", {}).get("templates_updated"):
-                    line += ", new card layout"
-                lines.append(line)
-            showInfo("Done.\n\n" + "\n".join(lines) + "\n\nSync afterwards as usual.", parent=self)
-            self.check()
+                d = lines.setdefault(r["language"], [0, 0, False])
+                d[0] += r.get("changed_notes", 0)
+                d[1] += r.get("added_notes", 0)
+                d[2] = d[2] or bool(r.get("layout", {}).get("templates_updated"))
+            text = [f"{lang}: {c:,} notes improved, {a:,} new words" + (", new card layout" if lay else "")
+                    for lang, (c, a, lay) in lines.items()]
+            note = "\n\nThe files were moved to the Archive folder." if source == "local" else ""
+            showInfo("Done.\n\n" + "\n".join(text) + note + "\n\nSync afterwards as usual.", parent=self)
+            self.check(github=source == "github")
 
         def failed(err):
             mw.reset()
-            showWarning(f"The update stopped:\n\n{err}\n\nAdvanced › Undo an update… puts back what was written; "
+            showWarning(f"The update stopped:\n\n{err}\n\nFiles already applied were moved to the Archive folder; "
+                        "the rest stay in the update folder. Advanced › Undo an update… puts back what was written; "
                         "Anki's backup from the start is also there.", parent=self)
+            self.check(github=source == "github")
 
         QueryOp(parent=mw, op=op, success=done).failure(failed).with_progress(
             "Backing up, then updating…").run_in_background()
@@ -510,7 +643,15 @@ def open_dialog() -> None:
     d = QDialog(mw)
     d.setWindowTitle("Card redesign")
     d.setMinimumWidth(640)
-    lay = QVBoxLayout(d)
+    outer = QVBoxLayout(d)
+    scroll = QScrollArea()
+    scroll.setWidgetResizable(True)
+    scroll.setFrameShape(QFrame.Shape.NoFrame)
+    scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    body = QWidget()
+    scroll.setWidget(body)
+    outer.addWidget(scroll, 1)
+    lay = QVBoxLayout(body)
     lay.addWidget(AutoUpdatePanel(d))
     lay.addWidget(HintsPanel(d))
 
@@ -552,7 +693,20 @@ def open_dialog() -> None:
     def toggle(on: bool) -> None:
         more.setArrowType(Qt.ArrowType.DownArrow if on else Qt.ArrowType.RightArrow)
         advanced.setVisible(on)
-        d.adjustSize()
+        fit()
+
+    def fit() -> None:
+        """Body keeps its full height (so no box is squashed); the dialog is at most 85% of the screen, the rest scrolls."""
+        screen = d.screen() or mw.screen()
+        cap = int(screen.availableGeometry().height() * 0.85) if screen else 700
+        width = max(d.width(), 640) - 40              # minus margins and scroll bar
+        content = lay.totalHeightForWidth(width) if lay.hasHeightForWidth() else lay.sizeHint().height()
+        content = max(content, lay.sizeHint().height())
+        body.setMinimumHeight(content)
+        d.resize(max(d.width(), 640), max(300, min(content + 70, cap)))     # + Close row and margins
+
+    d.fit = fit
+    QTimer.singleShot(0, fit)
 
     more.toggled.connect(toggle)
     lay.addStretch(1)               # extra height goes below the boxes, not into them
@@ -562,7 +716,8 @@ def open_dialog() -> None:
     bottom = QHBoxLayout()
     bottom.addStretch(1)
     bottom.addWidget(close)
-    lay.addLayout(bottom)
+    outer.addLayout(bottom)
+    fit()
     _exec(d)
 
 
