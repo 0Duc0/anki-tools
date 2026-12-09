@@ -1,5 +1,5 @@
 from pathlib import Path
-T = Path(__file__).resolve().parent.parent / "card_redesign" / "templates"
+T = Path(__file__).resolve().parent.parent / "tsun_language_decks" / "templates"
 def read(n): return (T / n).read_text(encoding="utf-8")
 
 def test_every_back_says_when_there_is_no_example_and_no_front_does():

@@ -29,7 +29,7 @@
 
 ### Task 1: Local source and archiving (`deckupdate.py`)
 
-**Files:** Modify `card_redesign/deckupdate.py`; Test `tests/test_deckupdate.py`
+**Files:** Modify `tsun_language_decks/deckupdate.py`; Test `tests/test_deckupdate.py`
 
 **Produces:**
 - `DEFAULT_FOLDER: str` (`~/Downloads/ANKI/Claude/Updates`, expanded)
@@ -44,7 +44,7 @@
 
 ### Task 2: Multi-part run and mode (`deckupdate.run`)
 
-**Files:** Modify `card_redesign/deckupdate.py`; Test `tests/test_deckupdate.py`
+**Files:** Modify `tsun_language_decks/deckupdate.py`; Test `tests/test_deckupdate.py`
 
 **Produces:** `run(col, item, undo_dir, progress=None, mode: str | None = None) -> dict` (same result keys as now).
 
@@ -55,7 +55,7 @@
 
 ### Task 3: Panel uses the folder (`ui.py`)
 
-**Files:** Modify `card_redesign/ui.py` (`AutoUpdatePanel`), `card_redesign/config.json`, `card_redesign/config.md`; Test `tests/test_ui_updates.py` (new; logic only, so the glue lives in a non-Qt function)
+**Files:** Modify `tsun_language_decks/ui.py` (`AutoUpdatePanel`), `tsun_language_decks/config.json`, `tsun_language_decks/config.md`; Test `tests/test_ui_updates.py` (new; logic only, so the glue lives in a non-Qt function)
 
 **Produces:** config key `update_folder` (default `deckupdate.DEFAULT_FOLDER`); `ui._apply_chosen(col, items, mode, undo_dir, progress) -> list[dict]`. On success it returns results, and each applied item gets `item.applied = True`. On an exception it re-raises with `err.applied_items` set to the items already done. Items with `problem` are never run.
 
@@ -72,7 +72,7 @@
 
 ### Task 4: Dialog layout (`open_dialog`)
 
-**Files:** Modify `card_redesign/ui.py` (`open_dialog`)
+**Files:** Modify `tsun_language_decks/ui.py` (`open_dialog`)
 
 - [ ] **Step 1:** Put the panels, Advanced toggle and Advanced box inside a `QScrollArea` (`setWidgetResizable(True)`, no frame, no horizontal scrollbar). Close stays outside, below. Dialog height = `min(content, 85% of mw.screen().availableGeometry().height())`; on Advanced toggle recompute this instead of `adjustSize()`. Every long label and checkbox row wraps (checkboxes: `QCheckBox` + wrapping `QLabel` pair). `setMinimumWidth(640)` stays.
 - [ ] **Step 2: Verify by rendering** (no live-Anki harness): with `QT_QPA_PLATFORM=offscreen`, build the dialog, set a 640×500 screen cap, open Advanced, `d.grab().save(<scratchpad>/dialog.png)`, view the PNG: no clipped or squashed rows, scrollbar present, long update rows wrap.
@@ -91,6 +91,6 @@
 
 ### Task 6: Version, package, final check
 
-**Files:** Modify `card_redesign/manifest.json` (2.10.0); Output `Claude/Updates/card_redesign-2.10.0.ankiaddon` + `INSTALL.md`
+**Files:** Modify `tsun_language_decks/manifest.json` (2.10.0); Output `Claude/Updates/tsun_language_decks-2.10.0.ankiaddon` + `INSTALL.md`
 
 - [ ] **Step 1:** Full suite: 0 failures. **Step 2:** Build the `.ankiaddon` with the repo's packaging command (see `tools/`); open the zip, confirm `manifest.json` says 2.10.0. **Step 3:** Put it in `Updates/` (the folder holds no deck files now, so only the add-on). **Step 4:** Write a 10-line `INSTALL.md` there (install add-on once by double-click, restart Anki; from then on future releases are one button).

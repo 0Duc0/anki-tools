@@ -10,7 +10,7 @@ import html as _html
 import re
 from dataclasses import dataclass
 
-try:  # inside Anki this module lives in the package `card_redesign`
+try:  # inside Anki this module lives in the package `tsun_language_decks`
     from . import fieldnames, hints as H
     from .common import (AUDIO_RE, MARK, NoteResult, SimpleEx, Unknown, count_audio, is_clean,
                          loses_something, meanings_section, merge_examples, render_examples, strip_ws)

@@ -1,10 +1,10 @@
-"""Zip card_redesign/ into an .ankiaddon. Usage: python3 -I tools/package.py [out.ankiaddon]"""
+"""Zip tsun_language_decks/ into an .ankiaddon. Usage: python3 -I tools/package.py [out.ankiaddon]"""
 import pathlib
 import sys
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SRC = ROOT / "card_redesign"
+SRC = ROOT / "tsun_language_decks"
 
 
 def main(out: str) -> None:
@@ -18,4 +18,4 @@ def main(out: str) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else str(ROOT / "card_redesign.ankiaddon"))
+    main(sys.argv[1] if len(sys.argv) > 1 else str(ROOT / "tsun_language_decks.ankiaddon"))

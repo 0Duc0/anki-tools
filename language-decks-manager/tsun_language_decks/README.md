@@ -1,6 +1,6 @@
-# Card Redesign (by Claude)
+# Tsun Language Decks Manager
 
-Tools → **Card redesign…**
+Tools → **Tsun Language Decks Manager…**
 
 ## Card layout
 

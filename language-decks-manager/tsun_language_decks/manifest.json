@@ -1,0 +1,9 @@
+{
+  "package": "tsun_language_decks",
+  "name": "Tsun Language Decks Manager",
+  "min_point_version": 250900,
+  "human_version": "1.0.0",
+  "conflicts": [
+    "card_redesign"
+  ]
+}

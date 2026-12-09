@@ -135,3 +135,26 @@ def test_reset_pack_overwrites_edits_and_notes_and_undo_restores(col, tmp_path):
     # reset_keep_notes: notes stay, edits are replaced
     p2 = updater.plan(col, pack, mode="reset_keep_notes")
     assert "PersonalNotes" not in p2.fields_to_change and p2.fields_to_change["Gloss"] == 2
+
+
+def test_cumulative_file_lists_every_earlier_version(col, tmp_path):
+    """One file for all releases: a field is updated from ANY listed earlier version, an edited field is kept."""
+    a, b, c = note(col, "thương"), note(col, "vốn"), note(col, "có")
+    b["Gloss"] = "release one wording"          # user is on release 1
+    c["Gloss"] = "my own gloss"                 # user edit, matches no release
+    col.update_notes([b, c])
+    olds = lambda *vals: [updater.sha1(v) for v in vals]
+    fields = lambda *vals: {"Gloss": [olds(*vals), "newest wording"]}
+    path = make_pack(tmp_path, [
+        {"guid": "g-thương", "key": ["thương", "id-thương"], "fields": fields("long-handled spear", "release one wording")},
+        {"guid": "g-vốn", "key": ["vốn", "id-vốn"], "fields": fields("originally", "release one wording")},
+        {"guid": "g-có", "key": ["có", "id-có"], "fields": fields("to have", "release one wording")},
+    ])
+    pack = updater.load_pack(path)
+    p = updater.plan(col, pack)
+    assert p.fields_to_change == {"Gloss": 2} and p.kept_your_edit == {"Gloss": 1}
+    r = updater.apply(col, pack, p, 1, str(tmp_path / "undo"))
+    assert r.changed_fields == 2
+    assert note(col, "thương")["Gloss"] == note(col, "vốn")["Gloss"] == "newest wording"
+    assert note(col, "có")["Gloss"] == "my own gloss"
+    assert updater.plan(col, pack).already_done == 2      # a second run changes nothing

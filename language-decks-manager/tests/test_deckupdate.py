@@ -105,9 +105,9 @@ def test_archive_moves_and_never_overwrites(tmp_path):
 
 
 def test_addon_files(tmp_path):
-    (tmp_path / "card_redesign-2.10.0.ankiaddon").write_bytes(b"x")
+    (tmp_path / "tsun_language_decks-2.10.0.ankiaddon").write_bytes(b"x")
     (tmp_path / "other.txt").write_bytes(b"x")
-    assert [os.path.basename(p) for p in deckupdate.addon_files(str(tmp_path))] == ["card_redesign-2.10.0.ankiaddon"]
+    assert [os.path.basename(p) for p in deckupdate.addon_files(str(tmp_path))] == ["tsun_language_decks-2.10.0.ankiaddon"]
     assert deckupdate.addon_files(str(tmp_path / "nope")) == []
 
 

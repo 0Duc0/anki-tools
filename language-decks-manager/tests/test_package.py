@@ -9,9 +9,9 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def test_imports_as_anki_package(tmp_path):
-    """Inside Anki the add-on is the package `card_redesign`; modules must import relatively."""
-    shutil.copytree(ROOT / "card_redesign", tmp_path / "card_redesign", ignore=shutil.ignore_patterns("__pycache__"))
-    code = ("import sys; sys.path.insert(0, %r); import card_redesign.runner as r; "
+    """Inside Anki the add-on is the package `tsun_language_decks`; modules must import relatively."""
+    shutil.copytree(ROOT / "tsun_language_decks", tmp_path / "tsun_language_decks", ignore=shutil.ignore_patterns("__pycache__"))
+    code = ("import sys; sys.path.insert(0, %r); import tsun_language_decks.runner as r; "
             "assert set(r.LANGS) == {'cn', 'jp', 'vn'}; print('ok')" % str(tmp_path))
     out = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True)
     assert out.stdout.strip() == "ok", out.stderr

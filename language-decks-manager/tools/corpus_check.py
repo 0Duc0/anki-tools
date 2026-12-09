@@ -6,7 +6,7 @@ import json
 import pathlib
 import sys
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "card_redesign"))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "tsun_language_decks"))
 
 from anki.collection import Collection  # noqa: E402
 

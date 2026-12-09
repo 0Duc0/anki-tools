@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-try:  # inside Anki this module lives in the package `card_redesign`
+try:  # inside Anki this module lives in the package `tsun_language_decks`
     from .common import (AUDIO_RE, MARK, NoteResult, count_audio, esc as _esc, short_credit, words, LABEL_WORDS,
                          is_clean, meanings_section as _meanings_html, strip_ws as _strip_ws)
     from .html_tree import Node, parse

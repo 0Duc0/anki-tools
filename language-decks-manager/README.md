@@ -1,4 +1,4 @@
-# Card Redesign for Anki
+# Tsun Language Decks Manager for Anki
 
 One clean, consistent card layout for three large vocabulary decks — Chinese (CC-CEDICT), Japanese (JMdict)
 and Vietnamese (v8) — plus a safe **deck updater** that brings in better meanings, more example sentences and
@@ -26,7 +26,7 @@ Design notes: [docs/design.md](docs/design.md) · per-language plans: [Chinese](
 
 ![Card redesign dialog](docs/screenshots/dialog.png)
 
-*Tools › Card redesign…*
+*Tools › Tsun Language Decks Manager…*
 
 1. **Check for updates** – looks at the newest release of
    [anki-language-decks](https://github.com/0Duc0/anki-language-decks/releases/latest) and downloads the
@@ -65,7 +65,7 @@ Tested at full size on copies of the real collections: 22,221 Vietnamese notes a
 
 ## Install
 
-Download `card_redesign-<version>.ankiaddon` from the [latest Card Redesign release](https://github.com/0Duc0/anki-tools/releases?q=card-redesign), double-click it
+Download `tsun_language_decks-<version>.ankiaddon` from the [latest Card Redesign release](https://github.com/0Duc0/anki-tools/releases?q=card-redesign), double-click it
 (or *Tools › Add-ons › Install from file…*) and restart Anki. Requires Anki 25.09 or newer.
 
 ## Development
@@ -73,18 +73,26 @@ Download `card_redesign-<version>.ankiaddon` from the [latest Card Redesign rele
 ```
 pip install anki aqt pytest beautifulsoup4
 python -m pytest tests            # 114 tests; fixtures in tests/fixtures.zip
-python -I tools/package.py dist/card_redesign-2.0.0.ankiaddon
+python -I tools/package.py dist/tsun_language_decks-2.0.0.ankiaddon
 ```
 
 | Path | |
 |---|---|
-| `card_redesign/cn.py`, `jp.py`, `vn.py` | per-language note cleaning |
-| `card_redesign/*_templates.py`, `templates/` | card templates and CSS |
-| `card_redesign/updater.py` | deck update: plan, apply, undo |
-| `card_redesign/ui.py` | the Tools dialog |
-| `card_redesign/fonts/` | bundled fonts (SIL Open Font License, see the OFL files) |
+| `tsun_language_decks/cn.py`, `jp.py`, `vn.py` | per-language note cleaning |
+| `tsun_language_decks/*_templates.py`, `templates/` | card templates and CSS |
+| `tsun_language_decks/updater.py` | deck update: plan, apply, undo |
+| `tsun_language_decks/ui.py` | the Tools dialog |
+| `tsun_language_decks/fonts/` | bundled fonts (SIL Open Font License, see the OFL files) |
 | `tools/render.py`, `tools/corpus_check.py` | render cards to HTML / check example corpora |
 
 ## License
 
-Personal project, no license granted. Bundled fonts keep their SIL Open Font License (`card_redesign/fonts/OFL-*.txt`).
+Personal project, no license granted. Bundled fonts keep their SIL Open Font License (`tsun_language_decks/fonts/OFL-*.txt`).
+
+## Version 1.0.0: new name, cumulative update files
+
+- Formerly "Card Redesign" (2.x). New name and package id (`tsun_language_decks`), so version numbering starts again at 1.0.0.
+  Installing it switches the old Card Redesign off.
+- **Deck update files are cumulative.** One file per language holds every change since the base release; each field lists
+  all earlier versions it may have, so a field is updated from any earlier release, and a field you edited yourself is
+  still kept. Apply only the newest file. (Older add-ons cannot read these files: install 1.0.0 first.)

@@ -1,7 +1,7 @@
 import json, os, pathlib, sys
 
 # the add-on's modules are imported directly (they fall back to plain imports outside Anki)
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "card_redesign"))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "tsun_language_decks"))
 CHROME = "/usr/bin/google-chrome" if os.path.exists("/usr/bin/google-chrome") else None
 FIX = pathlib.Path(__file__).parent / "fixtures" / "cn"
 

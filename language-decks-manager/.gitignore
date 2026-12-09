@@ -2,7 +2,7 @@ __pycache__/
 *.pyc
 dist/
 *.ankiaddon
-card_redesign/user_files/
-card_redesign/meta.json
+tsun_language_decks/user_files/
+tsun_language_decks/meta.json
 tests/fixtures/
 .ruff_cache/

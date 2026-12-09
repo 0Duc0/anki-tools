@@ -1,4 +1,4 @@
-"""Tools > Card redesign… dialog: card layout (dry run, apply, restore) and deck updates (content packs)."""
+"""Tools > Tsun Language Decks Manager… dialog: card layout (dry run, apply, restore) and deck updates (content packs)."""
 
 import json
 import os
@@ -641,7 +641,7 @@ def open_dialog() -> None:
     if not mw.col:
         return
     d = QDialog(mw)
-    d.setWindowTitle("Card redesign")
+    d.setWindowTitle("Tsun Language Decks Manager")
     d.setMinimumWidth(640)
     outer = QVBoxLayout(d)
     scroll = QScrollArea()
@@ -721,6 +721,6 @@ def open_dialog() -> None:
     _exec(d)
 
 
-action = QAction("Card redesign…", mw)
+action = QAction("Tsun Language Decks Manager…", mw)
 action.triggered.connect(open_dialog)
 mw.form.menuTools.addAction(action)

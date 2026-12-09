@@ -12,7 +12,7 @@ import shutil
 import urllib.request
 from dataclasses import dataclass, field
 
-try:  # inside Anki this module lives in the package `card_redesign`
+try:  # inside Anki this module lives in the package `tsun_language_decks`
     from . import runner, updater
 except ImportError:  # tests import it directly
     import runner
@@ -20,7 +20,7 @@ except ImportError:  # tests import it directly
 
 DEFAULT_FOLDER = os.path.expanduser("~/Downloads/ANKI/Claude/Updates")
 RELEASES_API = "https://api.github.com/repos/0Duc0/anki-language-decks/releases/latest"
-# pack language → Card Redesign language key and label
+# pack language → add-on language key and label
 LANGS = {"vi": ("vn", "Vietnamese"), "ja": ("jp", "Japanese"), "zh": ("cn", "Chinese")}
 _ASSET = re.compile(r"^(vietnamese|japanese|chinese)-update-.*\.json(\.gz)?$")
 _LOCAL = re.compile(r"^(vietnamese|japanese|chinese)-.*\.json(\.gz)?$")

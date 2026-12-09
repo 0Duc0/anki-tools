@@ -19,7 +19,7 @@
 - Examples: at most 3 visible, the rest in `<details>` "More examples (n)". Each sentence shows in the card's script: card 2 → traditional, cards 1 and 3 → simplified, "both" when only one script is known.
 - Main meanings: if a reading has ≤ 4 glosses, all are main; otherwise the first 3 are main and the rest go under "also". More than 6 "also" glosses → the remainder goes in a fold "more meanings (k)".
 - No layout JavaScript. The only script kept is the existing Hanzi Writer stroke-order block, moved verbatim into the More fold.
-- Output folder on the Mac: `~/Downloads/ANKI/Claude/Add-ons/Card_Redesign/` (`source/`, `tests/`, `tools/`, `card_redesign.ankiaddon`). Work repo in the VM: `/home/claude/work/Card_Redesign` (git).
+- Output folder on the Mac: `~/Downloads/ANKI/Claude/Add-ons/Card_Redesign/` (`source/`, `tests/`, `tools/`, `tsun_language_decks.ankiaddon`). Work repo in the VM: `/home/claude/work/Card_Redesign` (git).
 - Test corpus: `/home/claude/data/cn55.sqlite` (29,924 real Chinese notes, same 30 fields as live v5.7).
 
 ## Review Focus
@@ -42,7 +42,7 @@
   - `Node`: `.tag: str | None` (None = text), `.attrs: dict[str, str]`, `.children: list[Node]`, `.text` (for text nodes), `.classes -> set[str]`, `find_all(cls: str | None = None, tag: str | None = None) -> list[Node]` (depth-first), `find(cls=None, tag=None) -> Node | None`, `text_content() -> str`, `inner_html() -> str`, `outer_html() -> str`.
   - `serialize(nodes: list[Node]) -> str`
 
-- [ ] **Step 1:** `git init /home/claude/work/Card_Redesign`, add `manifest.json` `{"package": "card_redesign", "name": "Card Redesign (by Claude)", "min_point_version": 250900}` and `pytest.ini` with `pythonpath = source`.
+- [ ] **Step 1:** `git init /home/claude/work/Card_Redesign`, add `manifest.json` `{"package": "tsun_language_decks", "name": "Card Redesign (by Claude)", "min_point_version": 250900}` and `pytest.ini` with `pythonpath = source`.
 - [ ] **Step 2: Write failing tests** in `tests/test_html.py`:
   - `test_roundtrip_exact`: for the 高兴 `ExampleSentence` and `DefinitionsHTML` strings (copy them from `cn55.sqlite` into `tests/fixtures/cn/gaoxing.json`), `serialize(parse(s).children) == s`.
   - `test_find_by_class`: `len(parse(gaoxing_examples).find_all("ex")) == 2`, `parse(...).find("v2-sense").text_content() == "gāo xìng · glad; happy; pleased; delighted"`.
@@ -164,14 +164,14 @@
 
 **Files:**
 - Modify: `source/__init__.py`
-- Create: `source/README.md`, `tools/package.py`; output `card_redesign.ankiaddon`
+- Create: `source/README.md`, `tools/package.py`; output `tsun_language_decks.ankiaddon`
 
 **Interfaces:**
 - Consumes: `dry_run`, `apply`, `restore_templates` (Task 5)
 - UI: Tools → "Card redesign…" opens a dialog with a language choice (only Chinese enabled in this plan) and three buttons: **Dry run** (writes the report JSON to `user_files/` and shows counts plus 5 before/after samples), **Back up and apply** (`mw.create_backup_now()` must succeed or nothing happens, then `QueryOp` with progress, then `mw.reset()`), and **Restore old layout** (choose a template backup JSON).
 
 - [ ] **Step 1:** Implement the UI, following the pattern in `Chinese_Deck_Upgrade/source/__init__.py` (QueryOp, progress, report file).
-- [ ] **Step 2:** `python3 tools/package.py` zips `source/` (without `__pycache__`, `user_files`) to `card_redesign.ankiaddon`. Expected: the zip contains `__init__.py`, `manifest.json`, `templates/*`.
+- [ ] **Step 2:** `python3 tools/package.py` zips `source/` (without `__pycache__`, `user_files`) to `tsun_language_decks.ankiaddon`. Expected: the zip contains `__init__.py`, `manifest.json`, `templates/*`.
 - [ ] **Step 3:** Copy `source/`, `tests/`, `tools/`, the `.ankiaddon` and `reports/` to `~/Downloads/ANKI/Claude/Add-ons/Card_Redesign/` with `device_commit_files`. Add one line for it to `ANKI/Claude/README.txt`.
 - [ ] **Step 4:** Commit `feat: anki ui and package`.
 

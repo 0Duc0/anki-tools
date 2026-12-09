@@ -12,7 +12,7 @@ import time
 from dataclasses import asdict, dataclass, field
 from typing import Callable
 
-try:  # inside Anki this module lives in the package `card_redesign`
+try:  # inside Anki this module lives in the package `tsun_language_decks`
     from . import cn, fieldnames, fonts, hints as H, jp, vn
     from .cn_templates import build_cn_templates
     from .jp_templates import build_jp_templates
@@ -185,7 +185,7 @@ def check_card_generation(col, model: dict, new_model: dict, per_pattern: int = 
         bucket = samples.setdefault(key, [])
         if len(bucket) < per_pattern:
             bucket.append(vals)
-    tmp = tempfile.mkdtemp(prefix="card_redesign_check_")
+    tmp = tempfile.mkdtemp(prefix="tsun_language_decks_check_")
     scratch = Collection(os.path.join(tmp, "check.anki2"))
     try:
         m = copy.deepcopy(model)
@@ -276,7 +276,7 @@ def ensure_hint_mask(col) -> bool:
 
 
 def ensure_layout(col, backup_dir: str) -> list[str]:
-    """Bring an installed Card Redesign layout up to this version: templates and CSS only, never notes.
+    """Bring an installed card layout up to this version: templates and CSS only, never notes.
     Skipped for a language when Anki would create or drop cards with the new templates."""
     done = []
     for lang in ("cn", "jp", "vn"):

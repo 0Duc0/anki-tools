@@ -22,7 +22,7 @@ import re
 import time
 from dataclasses import asdict, dataclass, field
 
-try:  # inside Anki this module lives in the package `card_redesign`
+try:  # inside Anki this module lives in the package `tsun_language_decks`
     from . import fieldnames
 except ImportError:  # tests and tools import it directly
     import fieldnames
@@ -58,7 +58,7 @@ def load_pack(path: str) -> dict:
     if not isinstance(pack, dict) or pack.get("format") != FORMAT:
         raise PackError("This file is not a deck update (content pack).")
     if pack.get("version") not in SUPPORTED_VERSIONS:
-        raise PackError(f"This deck update needs a newer Card Redesign (pack version {pack.get('version')}).")
+        raise PackError(f"This deck update needs a newer Tsun Language Decks Manager (pack version {pack.get('version')}).")
     for key in ("notetype_prefixes", "updates", "new_notes"):
         if not isinstance(pack.get(key), list):
             raise PackError(f"The update file is incomplete ({key} missing).")
@@ -185,14 +185,15 @@ def plan(col, pack: dict, sample: int = 12, mode: str | None = None) -> Plan:
             if real in protected or fname in protected:
                 continue
             current = vals[real]
+            olds = old_hash if isinstance(old_hash, (list, tuple)) else [old_hash]   # a cumulative file lists every earlier version of the field
             if current == new:
                 p.already_done += 1
-            elif reset or sha1(current) == old_hash:
-                if reset and sha1(current) != old_hash:
+            elif reset or sha1(current) in olds:
+                if reset and sha1(current) not in olds:
                     p.overwrote_your_edit[real] = p.overwrote_your_edit.get(real, 0) + 1
                 p.to_change.setdefault(nid, {})[real] = new
                 # in reset mode the fingerprint is that of the value now in the note (apply re-checks it, undo needs it)
-                p.hashes.setdefault(nid, {})[real] = (sha1(current) if reset else old_hash, sha1(new), upd.get("guid"))
+                p.hashes.setdefault(nid, {})[real] = (sha1(current), sha1(new), upd.get("guid"))
                 p.fields_to_change[real] = p.fields_to_change.get(real, 0) + 1
                 if len(p.samples) < sample:
                     p.samples.append({"note": _plain(flds.split("\x1f")[0])[:40], "field": real,

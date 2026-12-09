@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass, field
 from html import escape
 
-try:  # inside Anki this module lives in the package `card_redesign`
+try:  # inside Anki this module lives in the package `tsun_language_decks`
     from .html_tree import Node, parse
 except ImportError:  # tests and tools import it directly
     from html_tree import Node, parse
