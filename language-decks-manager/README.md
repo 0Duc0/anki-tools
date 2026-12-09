@@ -103,7 +103,7 @@ Personal project, no license granted. Bundled fonts keep their SIL Open Font Lic
   all earlier versions it may have, so a field is updated from any earlier release, and a field you edited yourself is
   still kept. Apply only the newest file. (Older add-ons cannot read these files: install 1.0.0 first.)
 
-## Version 1.1.0: updates come from GitHub
+## Version 1.1.x: updates come from GitHub
 
 - **Check for updates** now reads the newest GitHub release by default (the local folder is still available under *Use a local folder…*).
 - A newer add-on version can be installed from the update window.

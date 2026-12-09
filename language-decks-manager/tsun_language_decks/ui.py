@@ -374,6 +374,10 @@ class AutoUpdatePanel(QGroupBox):
                 self.rows.addWidget(box)
                 self.groups.append((work, box))
             any_work = any(work for work, _ in self.groups)
+            if github and items and not any_work:      # everything in the newest release is already in: stop asking at start-up
+                cfg = mw.addonManager.getConfig(__name__) or {}
+                cfg["applied_release"] = items[0].release
+                mw.addonManager.writeConfig(__name__, cfg)
             self.update_btn.setEnabled(any_work)
             QTimer.singleShot(0, getattr(self.parent_dialog, "fit", lambda: None))
             self.status.setText("Everything is up to date." if not any_work else

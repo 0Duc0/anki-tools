@@ -193,7 +193,7 @@ def test_startup_status():
 
 
 def test_installed_version_reads_manifest():
-    assert deckupdate.installed_version() == "1.1.0"
+    assert deckupdate.installed_version() == "1.1.1"
 
 
 def test_download_addon_writes_file(tmp_path, monkeypatch):
