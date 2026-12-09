@@ -1,0 +1,254 @@
+/* Card Redesign (by Claude) – shared layout for Chinese, Japanese, Vietnamese */
+.card {
+  --bg: #f4f2ee; --paper: #fffdf9; --ink: #1d2327; --soft: #5b656b; --faint: #6f777c;
+  --line: #e3ded6; --tint: #f3efe8; --accent: #b4442f; --accent-soft: #f7e3dd;
+  margin: 0; padding: clamp(8px, 2.5vw, 24px); background: var(--bg); color: var(--ink);
+  font: 18px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", sans-serif;
+  text-align: left;
+}
+.card.nightMode, .nightMode .card, .card.night_mode, .night_mode .card {
+  --bg: #16191b; --paper: #1f2427; --ink: #eceae6; --soft: #b0b7bb; --faint: #858d92;
+  --line: #343b3f; --tint: #272d31; --accent: #f08f78; --accent-soft: #3d2925;
+}
+.cr {
+  max-width: 760px; margin: 0 auto; box-sizing: border-box; overflow-wrap: anywhere;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 18px;
+  padding: clamp(18px, 5vw, 40px);
+}
+.cr-front { text-align: center; padding-bottom: clamp(28px, 8vw, 56px); }
+.cr-mode { margin: 0 0 10px; color: var(--faint); font-size: .78em; font-weight: 600; letter-spacing: .02em; }
+.cr-big { font-size: clamp(56px, 16vw, 112px); line-height: 1.12; font-weight: 500; }
+.cr-instr { margin: 14px 0 0; color: var(--soft); font-size: .9em; }
+.cr-prompt { font-size: clamp(22px, 5vw, 32px); font-weight: 600; line-height: 1.3; }
+.cr-prompt .cr-prod-pos { font-size: .55em; font-weight: 400; color: var(--faint); }
+.cr-hint { margin-top: 12px; color: var(--soft); }
+.cr-ask { display: inline-block; margin: 18px 0 0; padding: 4px 12px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); font-size: .82em; font-weight: 650; }
+
+/* head */
+.cr-hz { font-size: clamp(40px, 10.5vw, 64px); line-height: 1.2; font-weight: 500; }
+.ex-main strong { color: var(--accent); font-weight: 650; }
+.cr-usage { margin: 6px 0 0; color: var(--faint); font-size: .82em; font-style: italic; }
+.cr-head { text-align: center; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.cr-words { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px clamp(28px, 8vw, 72px); }
+.cr-w { display: flex; flex-direction: column; align-items: center; }
+.cr-w small { color: var(--faint); font-size: .72em; letter-spacing: .03em; }
+/* stacked scripts: one row per script, label left, characters left-aligned under each other */
+/* stacked scripts: characters centred exactly like on the front, label in the left margin */
+.cr-words.cr-stack { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 14px; row-gap: 0; }
+.cr-stack .cr-w { display: contents; }
+.cr-stack .cr-w small { grid-column: 1; justify-self: end; text-align: right; }
+.cr-stack .cr-hz { grid-column: 2; }
+.cr-read { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.cr-py { font-size: 1.35em; color: var(--accent); font-weight: 550; }
+.cr-tag { font-size: .72em; color: var(--soft); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; }
+.cr-play .replay-button svg, .ex-a .replay-button svg { width: 30px; height: 30px; }
+.cr-play .replay-button svg circle, .ex-a .replay-button svg circle { fill: var(--tint); stroke: var(--line); }
+.cr-play .replay-button svg path, .ex-a .replay-button svg path { fill: var(--ink); }
+
+/* meanings */
+.cr-meanings { padding: 16px 0 6px; }
+.r + .r, .r-form ~ .r-form { margin-top: 12px; }
+.r-py { color: var(--accent); font-weight: 600; font-size: .9em; margin-bottom: 2px; }
+.r-form { color: var(--faint); font-size: .78em; margin-top: 12px; }
+.m-main { margin: 0; padding: 0; list-style: none; font-size: 1.15em; font-weight: 600; line-height: 1.4; }
+.cr-defs .r ~ .r .m-main { font-size: 1.04em; font-weight: 520; }
+.m-main li { display: inline; }
+.m-main li + li::before { content: " · "; color: var(--faint); font-weight: 400; }
+.m-also { margin: 6px 0 0; color: var(--soft); font-size: .92em; }
+.m-label { color: var(--faint); font-size: .85em; margin-right: 2px; }
+.m-fold { margin-top: 4px; color: var(--soft); font-size: .88em; }
+.m-fold summary, .ex-more summary { cursor: pointer; color: var(--faint); font-size: .92em; }
+.m-fold p { margin: 4px 0 0; }
+
+/* examples: one dropdown; per example a main line (traditional) and one compact line */
+.cr-h { margin: 0 0 8px; color: var(--faint); font-size: .72em; font-weight: 650; text-transform: uppercase; letter-spacing: .08em; }
+.cr-examples, .cr-notes { padding: 12px 0 2px; border-top: 1px solid var(--line); margin-top: 12px; }
+.cr-ex > summary { cursor: pointer; color: var(--faint); font-size: .72em; font-weight: 650; text-transform: uppercase; letter-spacing: .08em; }
+.cr-ex[open] > summary { margin-bottom: 4px; }
+.ex { padding: 6px 0 7px; }
+.ex + .ex { border-top: 1px dashed var(--line); }
+.ex-k { color: var(--accent); font-size: .72em; font-weight: 600; }
+.ex-row { display: flex; align-items: center; gap: 8px; }
+.ex-main { flex: 1 1 auto; font-size: 1.12em; line-height: 1.4; }
+.ex-s .hl, .ex-simp .hl { color: var(--accent); font-weight: 650; }
+.ex-a { flex: 0 0 auto; }
+.ex-a .replay-button svg { width: 24px; height: 24px; }
+.ex-sub { font-size: .84em; line-height: 1.4; color: var(--soft); }
+.ex-tl { font-size: .84em; line-height: 1.4; margin-top: 1px; }
+.ex-simp { color: var(--soft); }
+.ex-r { color: var(--faint); }
+.ex-t { color: var(--ink); }
+.ex-dot { color: var(--faint); }
+.ex-n { color: var(--faint); font-size: .74em; font-style: italic; }
+.ex-src { margin: 8px 0 0; color: var(--faint); font-size: .72em; line-height: 1.4; }
+.ex-src a, .cr-dict a, .cr-more a, .cr-meanings a { color: var(--faint); text-decoration: underline dotted; }
+.cr-notes { white-space: normal; }
+
+/* more fold */
+.cr-more { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 10px; color: var(--soft); font-size: .9em; }
+.cr-more > summary { cursor: pointer; color: var(--faint); font-weight: 650; font-size: .85em; text-transform: uppercase; letter-spacing: .08em; }
+.cr-more section { margin: 12px 0; }
+.cr-more h3 { margin: 0 0 4px; font-size: .8em; color: var(--faint); font-weight: 650; }
+.cr-more ul { margin: 0; padding-left: 1.2em; }
+.cr-more a { color: var(--accent); }
+.cr-src ul { margin: 0; padding-left: 1.2em; }
+.cr-raw pre { white-space: pre-wrap; font-size: .85em; }
+
+/* revision 2026-11-17: other recordings under the audio, open spellings, footer with level & sources */
+.cr-alts { margin-top: 6px; display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 14px; font-size: .72em; color: var(--faint); }
+.cr-alt { display: inline-flex; align-items: center; gap: 4px; }
+.cr-alt .replay-button svg { width: 20px; height: 20px; }
+.cr-hide { display: none; }
+.cr-credit a { color: var(--faint); }
+.cr-spell { padding: 10px 0 2px; border-top: 1px solid var(--line); margin-top: 12px; font-size: .92em; }
+.ex-pinyin { display: inline; font-size: .78em; color: var(--faint); }
+.ex-pinyin > summary { display: inline; cursor: pointer; list-style: none; padding: 0 5px; border: 1px solid var(--line); border-radius: 5px; }
+.ex-pinyin > summary::-webkit-details-marker { display: none; }
+.ex-pinyin[open] > summary { color: var(--accent); }
+.ex-pinyin .ex-r { margin-left: 6px; }
+.cr-foot { margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--line); color: var(--faint); font-size: .66em; line-height: 1.5; text-align: left; }
+.cr-foot a { color: var(--faint); }
+.cr-foot .badge { border: 0; padding: 0; margin-right: 6px; background: none; color: var(--faint); font-size: 1em; }
+.cr-src-line .cr-src, .cr-src-line .cr-src ul, .cr-src-line .cr-src li { display: inline; margin: 0; padding: 0; }
+.cr-src-line .cr-src li + li::before { content: " · "; }
+/* example sources of Japanese/Vietnamese move to the bottom, above the footer */
+.cr { display: flex; flex-direction: column; }
+.cr > * { min-width: 0; }
+.cr-examples { display: contents; }
+.cr-ex { padding: 12px 0 2px; border-top: 1px solid var(--line); margin-top: 12px; }
+.cr-examples > .ex-src { order: 98; margin: 14px 0 0; font-size: .66em; }
+.cr-foot { order: 99; }
+
+/* "Hints": closed until tapped, shows only the word's other meanings */
+.cr-prompt .cr-prod-hints { margin: 12px auto 0; font-size: .62em; font-weight: 500; }
+.cr-prompt .cr-prod-hints > summary { cursor: pointer; color: var(--accent); list-style: none; display: inline-block;
+  border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; }
+.cr-prompt .cr-prod-hints > summary::-webkit-details-marker { display: none; }
+.cr-prompt .cr-prod-hints[open] > summary { color: var(--faint); }
+.cr-prompt .cr-prod-hint { color: var(--soft); margin-top: 8px; }
+.cr-back .cr-prod-hints { display: none; }   /* hints belong to the question only */
+
+/* Writing note: documented print-vs-handwriting and Taiwan-vs-mainland differences (closed until tapped) */
+.cr-wn { margin: 6px auto 0; font-size: .8em; }
+.cr-wn > summary { cursor: pointer; color: var(--faint); list-style: none; display: inline-block;
+  padding: 2px 12px; border: 1px solid var(--line); border-radius: 999px; }
+.cr-wn > summary::-webkit-details-marker { display: none; }
+.cr-wn-body { display: flex; flex-direction: column; gap: 12px; align-items: center; margin-top: 10px; }
+.cr-wn-item { max-width: 30em; }
+.cr-wn-pair { display: flex; gap: 22px; justify-content: center; padding: 6px 14px; border: 1px solid var(--line);
+  border-radius: 12px; background: var(--tint); }
+.cr-wn-pair > div { display: flex; flex-direction: column; align-items: center; }
+.cr-wn-c { font-size: 3.2em; line-height: 1.15; }
+.cr .cr-wn .cr-wn-print { font-family: "PingFang SC", "Hiragino Sans", "Noto Sans CJK SC", "Noto Sans CJK JP", sans-serif !important; }
+.cr .cr-wn .cr-wn-print:lang(ja) { font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", sans-serif !important; }
+.cr-wn-l { font-size: .75em; color: var(--faint); }
+.cr-wn-note { font-size: .82em; color: var(--soft); margin: 6px 0 0; text-align: center; }
+
+/* --- 2026-12 review: level tag, related words, readings, grammar ------------------------------- */
+.cr { position: relative; }
+.cr-lvl { position: absolute; top: 0; right: 0; font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--faint);
+  border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; line-height: 1.5; }
+.cr-lvl[data-l="N0"], .cr-lvl[data-l="Reference"], .cr-lvl[data-l=""] { display: none; }
+.cr-rel, .cr-gram, .r-other { margin: 10px 0 0; text-align: left; }
+.cr-rel > summary, .cr-gram > summary, .r-other > summary { cursor: pointer; color: var(--faint); font-size: .8em; font-weight: 600; }
+.cr-rel .rel-g { margin: 6px 0 0; }
+.cr-rel .rel-h { font-size: 1.05em; font-weight: 600; margin: 4px 0 2px; }
+.cr-rel .rel-l { list-style: none; margin: 0; padding: 0; columns: 2 16em; column-gap: 18px; }
+.cr-rel .rel-l li { break-inside: avoid; font-size: .82em; line-height: 1.55; }
+.cr-rel .rel-w { font-weight: 600; }
+.cr-rel .rel-w2 { margin-left: 4px; color: var(--faint); }
+.cr-rel .rel-w2::before { content: "/ "; }
+.cr-rel .rel-r { margin: 0 6px; color: var(--faint); }
+.cr-rel .rel-m { color: var(--text, inherit); }
+.r-py .r-main { margin-left: 8px; font-size: .62em; font-weight: 600; color: var(--faint); border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; vertical-align: middle; }
+.r-other ul { margin: 4px 0 0 1.1em; padding: 0; font-size: .8em; color: var(--faint); }
+.ex-rd { display: inline-block; margin-right: 6px; font-size: .7em; font-weight: 600; color: var(--faint); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; vertical-align: middle; }
+.cr-prod-tell, .cr-vn-tell p { font-size: .9em; }
+.cr-vn-tell p { margin: 4px 0 0; }
+.cr-gram .g-sec { margin: 8px 0 0; }
+.cr-gram h4 { margin: 8px 0 2px; font-size: .86em; }
+.cr-gram .g-pat { font-family: inherit; font-weight: 600; padding: 2px 6px; border-left: 3px solid var(--line); margin: 2px 0; }
+.cr-gram p, .cr-gram li { font-size: .84em; line-height: 1.55; }
+.cr-gram ul { margin: 2px 0 2px 1.1em; padding: 0; }
+.cr-gram .g-ex { margin: 3px 0; }
+.cr-gram .g-ex .g-r { display: block; color: var(--soft); font-size: .92em; }
+.cr-gram .g-ex .g-t { display: block; color: var(--ink); opacity: .85; font-size: .92em; }
+.cr-gram .g-bad { color: var(--accent); text-decoration: line-through; }
+.cr-gram .g-bad::before { content: "✗ "; display: inline-block; text-decoration: none; }
+.cr-gram .g-ok::before { content: "✓ "; color: #3a7d44; font-weight: 700; }
+.cr-gram .g-cmp td, .cr-gram .g-cmp th { font-size: .82em; padding: 2px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.cr-gram .g-cmp { border-collapse: collapse; margin: 4px 0; width: 100%; table-layout: fixed; }
+.cr-gram .g-cmp td, .cr-gram .g-cmp th { overflow-wrap: anywhere; }
+.cr-rel .rel-w + .rel-m { margin-left: 8px; }
+.cr-gram details.g-old { margin-top: 6px; }
+
+/* --- 2.8.0: "can it stand alone?" tag = warnings only, same pill as the level tag ------------------
+   word / rare -> no badge (the normal case; JP rarity is already in the JLPT level)
+   only -> "only in compounds"   some -> "alone: some meanings"                                       */
+.cr-defs[data-alone="only"]::before, .cr-defs[data-alone="some"]::before { position: absolute; top: 26px; right: 0;
+  font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--faint); border: 1px solid var(--line);
+  border-radius: 999px; padding: 1px 8px; line-height: 1.5; white-space: nowrap; }
+.cr-defs[data-alone="only"]::before { content: "only in compounds"; }
+.cr-defs[data-alone="some"]::before { content: "alone: some meanings"; }
+.rel-b { display: none; }
+.rel-b[data-a="only"], .rel-b[data-a="some"] { display: inline; margin-left: 8px; font-size: .62em; font-weight: 600; color: var(--faint);
+  border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; vertical-align: middle; white-space: nowrap; }
+.rel-b[data-a="only"]::after { content: "only in compounds"; }
+.rel-b[data-a="some"]::after { content: "alone: some meanings"; }
+
+/* --- 2.9.0: word list, one shape for every entry (replaces the 2.8.1 side column) ------------------
+   per word:  simplified  traditional (small)  reading
+              meaning
+   Nothing sits beside the meaning, so long words line up exactly like short ones. */
+.cr-rel .rel-g { margin: 4px 0 0; }
+.cr-rel .rel-h { font-size: .85em; margin: 6px 0 1px; }
+.cr-rel .rel-l { columns: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11em, calc(50% - 7px)), 1fr)); column-gap: 14px; row-gap: 7px; align-items: start; margin: 0; }
+.cr-rel .rel-l li { min-width: 0; font-size: .7em; line-height: 1.3; }
+.cr-rel .rel-w { font-size: 1.1em; }
+.cr-rel .rel-w2 { margin-left: 5px; font-size: .9em; }
+.cr-rel .rel-w2::before { content: none; }
+.cr-rel .rel-r { margin: 0 0 0 6px; font-size: .9em; }
+.cr-rel .rel-m { display: block; }
+.cr-rel .rel-w + .rel-m { margin-left: 0; }
+
+/* --- 2.8.0: "Other readings" and "Words with this character / kanji / syllable" sit below Examples (back only) ---
+   Both blocks live inside the meaning field (Senses / DictionaryEntry), between <!--cr-rel--> markers; their
+   <details> carry "open" in the field. No script: the meaning section joins the card's flex column
+   (display: contents, as .cr-examples already does) and `order` places the blocks after the examples.
+   Order on the back: head, meanings, other spellings/forms (0) · examples (10) · other readings (20) ·
+   word list (21) · notes, More, strokes (60) · example sources (98) · footer (99).                     */
+.cr-back .cr-meanings { display: contents; }
+.cr-back .cr-meanings > :first-child { margin-top: 16px; }
+.cr-back > * { order: 60; }
+.cr-back > .cr-lvl, .cr-back > .cr-mode, .cr-back > .cr-head, .cr-back > .cr-spell,
+.cr-back > .cr-homographs, .cr-back > .cr-forms, .cr-back .cr-meanings > * { order: 0; }
+.cr-back .cr-examples > * { order: 10; }
+.cr-back .cr-meanings > .r-other { order: 20; }
+.cr-back .cr-meanings > .cr-rel { order: 21; }
+.cr-back .cr-examples > .ex-src { order: 98; }
+.cr-back > .cr-foot { order: 99; }
+.cr-back .cr-meanings > .r-other, .cr-back .cr-meanings > .cr-rel { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line); }
+.cr-back .cr-meanings > .r-other + .cr-rel { border-top: 0; padding-top: 0; }
+.cr-back .cr-meanings > .r-other > summary, .cr-back .cr-meanings > .cr-rel > summary {
+  color: var(--faint); font-size: .72em; font-weight: 650; text-transform: uppercase; letter-spacing: .08em; }
+/* narrow screens: the "alone" pill goes to the top-left corner, so it never covers the centred mode line */
+@media (max-width: 640px) {
+  .cr-defs[data-alone="only"]::before, .cr-defs[data-alone="some"]::before { top: 0; right: auto; left: 0; }
+}
+
+/* --- 2.9.0: register mark (Classical / Archaic / Literary), example status, one label per meaning group --- */
+.cr-reg { position: absolute; top: 0; right: 0; font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--faint);
+  border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; line-height: 1.5; white-space: nowrap; }
+/* under the level pill, and under the "alone" pill when both are there */
+.cr-lvl:not([data-l="N0"]):not([data-l="Reference"]):not([data-l=""]) ~ * .cr-reg { top: 26px; }
+.cr-lvl:not([data-l="N0"]):not([data-l="Reference"]):not([data-l=""]) ~ * .cr-defs[data-alone="only"] > .cr-reg,
+.cr-lvl:not([data-l="N0"]):not([data-l="Reference"]):not([data-l=""]) ~ * .cr-defs[data-alone="some"] > .cr-reg { top: 52px; }
+.cr .cr-reg-s { position: static; display: inline-block; margin-left: 6px; font-size: .62em; padding: 0 6px; vertical-align: middle; }
+.ex-st { margin-top: 2px; color: var(--faint); font-size: .66em; line-height: 1.35; }
+.ex-k2 { display: none; }
+.cr-back > .cr-noex { order: 10; }
+.cr-noex { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line); color: var(--faint); font-size: .76em; font-style: italic; }
+@media (max-width: 640px) {
+  .cr-lvl:not([data-l="N0"]):not([data-l="Reference"]):not([data-l=""]) ~ * .cr-defs > .cr-reg { top: 26px; }
+}
