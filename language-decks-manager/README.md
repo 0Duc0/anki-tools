@@ -10,7 +10,7 @@ new words without touching your own notes or your learning progress.
 
 ## Install (about 2 minutes)
 
-1. Open the [releases page](https://github.com/0Duc0/anki-tools/releases?q=language-decks-manager). Scroll down to **Assets** and click the file that ends in `.ankiaddon`. It downloads.
+1. Open the [download page](https://github.com/0Duc0/anki-language-decks/releases/latest). Scroll down to **Assets** and click the file that ends in `.ankiaddon`. It downloads.
 2. In Anki click **Tools → Add-ons → Install from file…**, choose that file, then close and reopen Anki.
 3. You will now find **Tools → Tsun Language Decks Manager…** in Anki.
 

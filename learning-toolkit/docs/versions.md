@@ -69,5 +69,5 @@ To go back to an older toolkit, install that `learning_toolkit-…` file the sam
 ## Tsun Language Decks Manager, Backup & Sync
 
 These two are separate add-ons with the same rules: Tsun Language Decks Manager (formerly Card Redesign) is in the `language-decks-manager/` folder of this
-repository ([releases](https://github.com/0Duc0/anki-tools/releases?q=language-decks-manager)); Backup & Sync is in its own
+repository ([download page](https://github.com/0Duc0/anki-language-decks/releases/latest)); Backup & Sync is in its own
 repository, [anki-backup-sync](https://github.com/0Duc0/anki-backup-sync/releases).
