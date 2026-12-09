@@ -8,6 +8,15 @@ new words without touching your own notes or your learning progress.
 |---|---|---|
 | ![Chinese card](docs/screenshots/cn-dongku.png) | ![Japanese card](docs/screenshots/jp-kimochi.png) | ![Vietnamese card](docs/screenshots/vn-thuong-after.png) |
 
+## Install
+
+1. Download `tsun_language_decks-<version>.ankiaddon` from the [latest release](https://github.com/0Duc0/anki-tools/releases?q=language-decks-manager).
+2. Anki: *Tools › Add-ons › Install from file…*, pick the file, restart Anki.
+3. Open *Tools › Tsun Language Decks Manager…* to change the card layout or to install deck updates
+   (the updates themselves are on the [decks page](https://github.com/0Duc0/anki-language-decks/releases/latest)).
+
+Previously called "Card Redesign". Installing this version switches the old one off.
+
 ## What the layout does
 
 - The script asked on the front stays on top of the back. Chinese shows Taiwan and Mainland forms together
@@ -62,11 +71,6 @@ and the card-layout tools (*Dry run*, *Back up and apply*, *Restore old layout*)
 
 Tested at full size on copies of the real collections: 22,221 Vietnamese notes and 2,882 new words in about
 15 seconds; schedule unchanged, database integrity check clean, undo returns exactly the original.
-
-## Install
-
-Download `tsun_language_decks-<version>.ankiaddon` from the [latest release](https://github.com/0Duc0/anki-tools/releases?q=language-decks-manager), double-click it
-(or *Tools › Add-ons › Install from file…*) and restart Anki. Requires Anki 25.09 or newer.
 
 ## Development
 

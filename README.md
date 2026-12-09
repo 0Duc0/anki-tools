@@ -1,20 +1,25 @@
-# anki-tools
+# Anki add-ons
 
-My own Anki add-ons in one private repository.
+Add-ons for Anki (desktop, Anki 25.09 or newer). Each one is a single `.ankiaddon` file.
 
-| Folder | What |
-|---|---|
-| `language-decks-manager/` | Tsun Language Decks Manager (before: Card Redesign): clean card layout for the Chinese, Japanese and Vietnamese decks, plus the safe deck updater (1.0.0) |
-| `learning-toolkit/` | Eight study helpers in one add-on (stage shifter, note mover, search, sound, study clock, …) |
-| `archive/` | Older standalone versions of add-ons that now live in the toolkit (kept for reference) |
+| Add-on | What it does | Download |
+|---|---|---|
+| **Tsun Language Decks Manager** | Clean card layout for the Chinese, Japanese and Vietnamese decks, and a safe updater for the deck content (your notes and progress are never touched) | [latest release](https://github.com/0Duc0/anki-tools/releases?q=language-decks-manager) |
+| **Learning Toolkit** | Eight study helpers in one add-on: stage shifter, note mover, change-deck counts, words left, deck progress, search, sound volume, study clock | [latest release](https://github.com/0Duc0/anki-tools/releases?q=toolkit-v) |
 
-The language decks themselves (content, update files, the build pipeline) are not here: they live in the separate repository `anki-language-decks`. This repository holds only add-on code and add-on releases.
+## Install
 
-Add-ons written by other people are not kept here; install them from AnkiWeb.
+1. Open the **Releases** page (link in the table) and download the `.ankiaddon` file of the newest release.
+2. In Anki: *Tools › Add-ons › Install from file…* and pick the file.
+3. Restart Anki.
 
-## Releases
+Only the newest version of each add-on is kept here.
 
-One release per add-on, only the newest version is kept. Tags are `<add-on>-v<version>`:
-`language-decks-manager-v…`, `toolkit-v…` and one per toolkit part (e.g. `deck-progress-v…`).
-Install a `.ankiaddon` with *Tools › Add-ons › Install from file…* and restart Anki.
-Backup & Sync is not part of this repository yet (private repository, still in development).
+## Looking for the decks?
+
+The Chinese, Japanese and Vietnamese decks and their update files are in a separate repository:
+**[anki-language-decks](https://github.com/0Duc0/anki-language-decks)**. The decks need *Tsun Language Decks Manager* for their updates.
+
+## For developers
+
+Source code is in `language-decks-manager/` and `learning-toolkit/`. `archive/` holds old standalone versions of add-ons that are now part of the Learning Toolkit; it is kept for reference only.
