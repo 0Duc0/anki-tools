@@ -66,8 +66,8 @@ keys, and older versions ignore keys they don't know. Going back over a **MAJOR*
 
 To go back to an older toolkit, install that `learning_toolkit-…` file the same way (only possible if you still have the file: old releases are not kept on GitHub).
 
-## Card Redesign, Backup & Sync
+## Tsun Language Decks Manager, Backup & Sync
 
-These two are separate add-ons with the same rules: Card Redesign is in the `card-redesign/` folder of this
-repository ([releases](https://github.com/0Duc0/anki-tools/releases?q=card-redesign)); Backup & Sync is in its own
+These two are separate add-ons with the same rules: Tsun Language Decks Manager (formerly Card Redesign) is in the `language-decks-manager/` folder of this
+repository ([releases](https://github.com/0Duc0/anki-tools/releases?q=language-decks-manager)); Backup & Sync is in its own
 repository, [anki-backup-sync](https://github.com/0Duc0/anki-backup-sync/releases).

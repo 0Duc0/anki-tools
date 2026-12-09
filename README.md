@@ -11,3 +11,10 @@ My own Anki add-ons in one private repository.
 The language decks themselves (content, update files, the build pipeline) are not here: they live in the separate repository `anki-language-decks`. This repository holds only add-on code and add-on releases.
 
 Add-ons written by other people are not kept here; install them from AnkiWeb.
+
+## Releases
+
+One release per add-on, only the newest version is kept. Tags are `<add-on>-v<version>`:
+`language-decks-manager-v…`, `toolkit-v…` and one per toolkit part (e.g. `deck-progress-v…`).
+Install a `.ankiaddon` with *Tools › Add-ons › Install from file…* and restart Anki.
+Backup & Sync is not part of this repository yet (private repository, still in development).
